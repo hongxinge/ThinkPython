@@ -340,3 +340,7 @@ python -m pytest tests/ -q
 <p align="center">
   <b>ThinkPython</b> - 让 Python Web 开发更简单 🐍
 </p>
+
+---
+
+> 本框架由虹芯格团队维护。团队产品：[虹芯格便民平台](https://www.hongxinge.com)（本地生活信息免费发布）。

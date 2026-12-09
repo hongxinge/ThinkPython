@@ -134,3 +134,34 @@ def test_external_database_connection():
             assert conn.execute(text("SELECT 1")).scalar() == 1
     finally:
         sync_engine.dispose()
+
+
+# ==================================================================
+# 四、方言判定稳健性（密码/库名含方言字样不得误判）
+# ==================================================================
+
+@pytest.mark.parametrize(
+    "url, expected",
+    [
+        ("sqlite+aiosqlite:///./data/database.db", "sqlite"),
+        ("mysql+aiomysql://u:p%40sqlite@127.0.0.1:3306/sqlite_backup", "mysql"),
+        ("postgresql+asyncpg://u:mysql@127.0.0.1:5432/db", "postgresql"),
+        ("mssql+aioodbc://u:p@127.0.0.1:1433/db", "mssql"),
+        ("sqlite+pysqlite:///:memory:", "sqlite"),
+    ],
+)
+def test_dialect_of_ignores_credentials_and_dbname(url, expected):
+    """方言只从驱动前缀取，不受密码/库名里的 sqlite、mysql 字样影响"""
+    from config.database import dialect_of
+
+    assert dialect_of(url) == expected
+
+
+@pytest.mark.parametrize("db_type", ["postgresql", "mssql"])
+def test_charset_only_applies_to_mysql(db_type):
+    """DB_CHARSET 是 MySQL 专用参数，其他方言的连接串不应携带"""
+    url = get_database_url(_config(db_type, "pass"))
+    assert "charset=" not in url, url
+
+    mysql_url = get_database_url(_config("mysql", "pass"))
+    assert "charset=utf8mb4" in mysql_url

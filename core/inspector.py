@@ -29,6 +29,8 @@ from typing import List, Dict, Any, Optional
 from sqlalchemy import inspect, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from config.database import dialect_of
+
 
 class ColumnInfo:
     """字段信息数据结构
@@ -282,6 +284,10 @@ class DatabaseInspector:
     
     async def _get_table_comment(self, table_name: str) -> Optional[str]:
         """获取表注释（仅 MySQL 支持）
+
+        其他方言直接返回 None：注释反射属 CLI 代码生成器的增强能力，
+        按 ADR D0 不为管理端/CLI 便利去引入多方言元数据查询。
+        
         
         Args:
             table_name: 表名称
@@ -289,7 +295,7 @@ class DatabaseInspector:
         Returns:
             Optional[str]: 表注释，不支持则返回 None
         """
-        if "mysql" in self.db_url.lower():
+        if dialect_of(self.db_url) == "mysql":
             async with self.engine.connect() as conn:
                 # 使用绑定参数查询，避免 SQL 拼接
                 result = await conn.execute(text(
@@ -311,7 +317,7 @@ class DatabaseInspector:
             Dict[str, str]: {字段名: 注释} 字典
         """
         comments = {}
-        if "mysql" in self.db_url.lower():
+        if dialect_of(self.db_url) == "mysql":
             async with self.engine.connect() as conn:
                 # 使用绑定参数查询，避免 SQL 拼接
                 result = await conn.execute(text(

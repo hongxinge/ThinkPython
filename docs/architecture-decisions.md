@@ -413,6 +413,17 @@ SQLite 的默认配置不适合并发服务：`foreign_keys` 默认 **OFF**（�
 
 ---
 
+### Wave 10 补充落地（2026-12-09：方言判定稳健化）
+
+- 新增 `config/database.py:dialect_of()`：只取连接 URL 的方言段，替代 `is_sqlite` 与
+  注释反射里的 URL 子串判断，避免密码/库名含方言字样时误配连接池或误查 MySQL 系统表；
+- `DB_CHARSET` 明示为 MySQL 专用（配置表与代码注释同步），补回归测试锁住 PG / MSSQL
+  连接串不携带 `charset=`；
+- 注释反射仅 MySQL 明示为预期降级，按 D0 不为 CLI 便利引入多方言元数据查询；
+- `DATABASE_URL` 优先级仍不变（1.x 契约）。
+
+---
+
 ## 9. 变更纪律
 
 1. **破坏性变更**必须：升次版本号、写 CHANGELOG、提供兼容开关、在本文档记录回退方式。

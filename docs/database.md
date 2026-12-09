@@ -28,9 +28,9 @@ ThinkPython 通过 `.env` 切换数据库方言。下表是 **2026-11-11 代码�
 | ~~默认端口恒为 3306~~ **已修复（2026-11-11）** | `config/database.py:default_db_port()` | 按 `DB_TYPE` 推导（MySQL 3306 / PostgreSQL 5432 / MSSQL 1433），仍可用 `DB_PORT` 显式覆盖 |
 | ~~密码含 `@` 被截断~~ **已修复（2026-11-11）** | `config/database.py:get_database_url()` | MySQL/PG/MSSQL 改用 `URL.create()` 自动 percent-encode；实测 `P@ss/2026`、`a:b#c%d`、中文密码在异步 URL 与同步迁移 URL 中均可原样还原 |
 | `DATABASE_URL` 会覆盖 `get_database_url(config)` 的自定义参数 | `config/database.py:get_database_url()` 开头的 `DATABASE_URL` 分支 | 需要多套配置时不要设置该环境变量 |
-| 表 / 字段注释反射仅 MySQL | `core/inspector.py` 的 `_get_table_comment()` / `get_column_comments_mysql()` | 其他库下 `make-crud` 生成的注释为空（降级，不影响建表） |
-| `DB_CHARSET` 仅 MySQL 生效 | `config/database.py:get_database_url()` 的 mysql 分支 | PG / MSSQL 下为死配置，可忽略 |
-| `is_sqlite = "sqlite" in db_url` 按子串判断 | `core/database.py:init_database()` 中的 `is_sqlite` 判断 | 密码、库名中不要出现 `sqlite` 字样，否则会误跳过连接池 |
+| ~~表 / 字段注释反射仅 MySQL~~ **已明示为预期降级** | `core/inspector.py` 的 `_get_table_comment()` / `get_column_comments_mysql()` | 方言判断改用 `dialect_of()`，不再按 URL 子串误判；其他库下 `make-crud` 注释为空属预期行为，按 ADR D0 不引入多方言元数据查询 |
+| ~~`DB_CHARSET` 语义不明~~ **已明示为 MySQL 专用** | `config/database.py` 常量注释 + `docs/config.md` 配置表 | 非缺陷；已有回归测试断言 PG / MSSQL 连接串不携带 `charset=` |
+| ~~`is_sqlite` 子串误判~~ **已修复（2026-12-09）** | `config/database.py:dialect_of()` | 只取 `://` 前的方言段；`core/database.py` 与 `core/inspector.py` 共用，密码/库名含 `sqlite` 或 `mysql` 字样不再误判 |
 
 > 按 ADR D0 的定位判据，新增数据库支持只有在服务客户端 API 请求链路时才进入核心路线；
 > Oracle / 达梦 / 人大金仓等政企库属于管理端与合规场景，不作为框架的演进方向。

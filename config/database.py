@@ -63,6 +63,21 @@ def default_db_port(db_type: str) -> int:
     return _DEFAULT_DB_PORTS.get(db_type, 3306)
 
 
+def dialect_of(url: str) -> str:
+    """从连接 URL 提取方言名（不含驱动后缀）
+
+    只取 ``://`` 之前的方言段，不解析账号密码与库名。用于替代
+    ``"sqlite" in url`` 这类子串判断——密码或库名里恰好含 ``sqlite``
+    会把 MySQL 误判成 SQLite，进而跳过连接池配置。
+
+    >>> dialect_of("mysql+aiomysql://u:p%40sqlite@host:3306/db")
+    'mysql'
+    >>> dialect_of("sqlite+aiosqlite:///./data/database.db")
+    'sqlite'
+    """
+    return url.split("://", 1)[0].split("+", 1)[0].lower()
+
+
 DB_PORT = int(os.getenv("DB_PORT", str(default_db_port(DB_TYPE))))
 DB_NAME = os.getenv("DB_NAME", "thinkpython")
 DB_USER = os.getenv("DB_USER", "root")
@@ -78,6 +93,8 @@ DB_POOL_PRE_PING = os.getenv("DB_POOL_PRE_PING", "True").lower() == "true"
 DB_SQLITE_PATH = os.getenv("DB_SQLITE_PATH", str(Path(__file__).resolve().parent.parent / "data" / "database.db"))
 
 # 其他配置
+# 仅 MySQL 分支使用：写进连接串的 charset 参数。
+# PostgreSQL / SQL Server / SQLite 的字符集由服务端或驱动决定，此值对它们无效。
 DB_CHARSET = os.getenv("DB_CHARSET", "utf8mb4")
 DB_ECHO = os.getenv("DB_ECHO", "False").lower() == "true"
 

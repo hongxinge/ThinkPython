@@ -35,7 +35,13 @@ from sqlalchemy import event
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import declarative_base
 
-from config.database import DATABASE_CONFIG, DATABASE_URL, DB_SLOW_QUERY_MS, get_database_url
+from config.database import (
+    DATABASE_CONFIG,
+    DATABASE_URL,
+    DB_SLOW_QUERY_MS,
+    dialect_of,
+    get_database_url,
+)
 from core.context import get_request_id
 
 # 全局数据库引擎实例，负责管理连接池和执行 SQL 语句
@@ -147,8 +153,8 @@ async def init_database():
     # 从配置中获取数据库连接 URL（优先使用 DATABASE_URL）
     db_url = get_database_url()
     
-    # 判断是否为 SQLite，SQLite 不需要连接池配置
-    is_sqlite = "sqlite" in db_url
+    # 按方言前缀判断：密码或库名里含 "sqlite" 不应把 MySQL 误判成 SQLite
+    is_sqlite = dialect_of(db_url) == "sqlite"
     
     if is_sqlite:
         # SQLite 是文件数据库，不需要连接池复用

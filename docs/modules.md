@@ -7,7 +7,7 @@ ThinkPython 支持单模块和多模块两种模式，可根据项目规模灵�
 | 模式 | 适用场景 | 目录结构 | URL 前缀 |
 |------|----------|----------|----------|
 | **单模块** (`single`) | 小型项目、快速原型 | `app/single/` | 无 |
-| **多模块** (`multi`) | 中大型项目、团队协作 | `app/admin/`、`app/api/` 等 | `/admin`、`/api` |
+| **多模块** (`multi`) | 中大型项目、团队协作 | `app/api/`、`app/order/` 等 | `/api`、`/order` |
 
 ## 切换模式
 
@@ -51,15 +51,14 @@ GET  /user/1
 
 ```
 app/
-├── admin/
-│   ├── controller/
-│   │   └── admin_controller.py
-│   ├── service/
-│   └── model/
 ├── api/
 │   ├── controller/
 │   │   ├── auth_controller.py
 │   │   └── product_controller.py
+│   ├── service/
+│   └── model/
+├── order/                   # 业务模块（示例）
+│   ├── controller/
 │   ├── service/
 │   └── model/
 └── common/          # 公共模块（所有模块共享）
@@ -68,13 +67,16 @@ app/
     └── model/
 ```
 
+> `app/admin/` 是存量可选示例模块（3 个管理端接口），不是框架的设计方向，
+> 详见 [ADR D0](architecture-decisions.md)；新项目无需参考。
+
 **启用模块配置：**
 
 ```env
 MODULE_MODE=multi
 ENABLED_MODULES=*              # 自动发现所有模块
 # 或指定模块名（白名单模式）
-ENABLED_MODULES=admin,api
+ENABLED_MODULES=api,order
 ```
 
 ## 创建新模块
@@ -106,7 +108,7 @@ app/
 |------|-----------|-------------|
 | `api` | `@router.post("/auth/login")` | `POST /api/auth/login` |
 | `api` | `@router.get("/product/list")` | `GET /api/product/list` |
-| `admin` | `@router.get("/admin/list")` | `GET /admin/admin/list` |
+| `order` | `@router.get("/order/list")` | `GET /order/order/list`（前缀重复，建议路由定义省略前缀） |
 
 可以通过 `ROUTE_PREFIX` 添加全局前缀：
 
@@ -127,7 +129,7 @@ DEFAULT_MODULE=api
 ## 最佳实践
 
 - **小项目**：使用单模块模式，快速开发
-- **API + 后台**：使用多模块模式，`api` 提供对外接口，`admin` 管理后台
+- **按业务域拆分**：使用多模块模式，按客户端业务拆成 `api`、`order` 等模块；管理端能力不是框架的演进方向（见 [ADR D0](architecture-decisions.md)）
 - **公共代码**：放在 `common/` 模块中，避免重复
 
 ---

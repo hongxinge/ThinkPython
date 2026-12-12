@@ -49,11 +49,11 @@ python think.py run --no-reload
 python think.py make-controller User
 
 # 指定模块创建控制器
-python think.py make-controller User --module admin
+python think.py make-controller User --module order
 
 # 创建后会在对应模块的 controller 目录生成文件
 # app/single/controller/user_controller.py (单模块)
-# app/admin/controller/user_controller.py (多模块)
+# app/order/controller/user_controller.py (多模块)
 ```
 
 生成示例：
@@ -102,7 +102,7 @@ class UserController(BaseController):
 python think.py make-model User
 
 # 指定模块
-python think.py make-model User --module admin
+python think.py make-model User --module order
 ```
 
 生成示例：
@@ -134,7 +134,7 @@ class User(BaseModel):
 python think.py make-service User
 
 # 指定模块
-python think.py make-service User --module admin
+python think.py make-service User --module order
 ```
 
 生成示例：

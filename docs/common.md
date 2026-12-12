@@ -9,11 +9,11 @@
 ```
 app/
 ├── api/          # API 模块 - 需要用户模型
-├── admin/        # 管理模块 - 也需要用户模型
+├── order/        # 业务模块 - 也需要用户模型
 └── common/       # 公共模块 - 用户模型放在这里
 ```
 
-`api` 和 `admin` 都可以从 `common` 导入：
+`api` 和 `order` 都可以从 `common` 导入：
 
 ```python
 from app.common.model.user_model import User

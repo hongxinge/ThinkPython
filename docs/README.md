@@ -18,7 +18,7 @@
 | [多模块模式](modules.md) | 单模块与多模块模式切换，创建新模块，URL 路由前缀规则 |
 | [公共模块](common.md) | 跨模块共享的 Model/Service，`BaseAuthController` 使用方法 |
 | [认证机制](auth.md) | JWT 认证、三种免验证方式、登录/注册/忘记密码完整示例、安全最佳实践 |
-| [权限控制](rbac.md) | 接口级 RBAC：角色定义、`@require_permission`、角色变更后 Token 失效、与数据级权限的分界 |
+| [权限控制](rbac.md) | 接口级 RBAC（存量可选示例）：角色定义、`@require_permission`、角色变更后 Token 失效、与数据级权限的分界 |
 | [make-crud](make-crud.md) | 根据数据库表结构一键生成 Model/Controller/Service 三层完整代码 |
 
 ## 工具类

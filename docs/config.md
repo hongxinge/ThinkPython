@@ -78,7 +78,7 @@ python think.py make-client          # 生成 TypeScript 客户端
 | 变量 | 说明 | 可选值 | 默认值 |
 |------|------|--------|--------|
 | `MODULE_MODE` | 模块模式 | `single` / `multi` | `single` |
-| `ENABLED_MODULES` | 启用模块列表 | 逗号分隔 | `admin,api` |
+| `ENABLED_MODULES` | 启用模块列表（仅 multi 生效） | 逗号分隔或 `*` 自动发现 | `*` |
 | `DEFAULT_MODULE` | 默认模块 | 模块名 | `api` |
 | `ROUTE_PREFIX` | 全局路由前缀 | 字符串 | 空 |
 
@@ -103,12 +103,15 @@ MODULE_MODE=single
 
 ```env
 MODULE_MODE=multi
-ENABLED_MODULES=admin,api
+ENABLED_MODULES=api,order
 DEFAULT_MODULE=api
 ```
 
-代码按模块分布在 `app/admin/`、`app/api/` 等目录。
-访问路径带模块前缀：`/admin/xxx`、`/api/xxx`。
+代码按模块分布在 `app/api/`、`app/order/` 等客户端业务目录。
+访问路径带模块前缀：`/api/xxx`、`/order/xxx`。
+
+> `app/admin/` 是存量可选示例模块（3 个管理端接口），不是框架的设计方向；
+> 新项目不需要它，详见 [ADR D0](architecture-decisions.md)。
 
 ---
 

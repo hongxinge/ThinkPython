@@ -30,7 +30,7 @@ Base URL:  https://your_domain.com
 响应体:    application/json; charset=utf-8
 ```
 
-**不要**依赖 URL 中是否含模块名（`/api`、`/admin`）——那是服务端的模块划分，
+**不要**依赖 URL 中是否含模块名（`/api`、`/order`）——那是服务端的模块划分，
 随时可能调整；客户端应以接口文档给出的完整路径为准。
 
 ---

@@ -27,9 +27,9 @@ BaseController 提供了统一的响应格式和常用方法，包括：
             async def list_users():
                 return self.success(data=[{"id": 1, "name": "张三"}])
 """
-from fastapi import APIRouter, Request, Depends
+from fastapi import APIRouter
 from fastapi.responses import JSONResponse
-from typing import Any, Dict, Optional
+from typing import Any
 
 from config.app import APP_CONFIG
 from core.error_codes import http_status_of
@@ -65,7 +65,7 @@ class BaseController:
         """初始化控制器，创建 APIRouter 实例"""
         self.router = APIRouter()
     
-    def success(self, data: Any = None, message: str = "success", code: int = 200) -> Dict:
+    def success(self, data: Any = None, message: str = "success", code: int = 200) -> dict:
         """返回成功响应
         
         构造统一的 JSON 响应格式：{"code": 200, "message": "success", "data": ...}
@@ -94,7 +94,7 @@ class BaseController:
         message: str = "error",
         code: int = 500,
         data: Any = None,
-        http_status: Optional[int] = None,
+        http_status: int | None = None,
     ):
         """返回错误响应
         
@@ -131,7 +131,7 @@ class BaseController:
 
         return JSONResponse(status_code=status, content=payload)
     
-    def paginate(self, items: list, total: int, page: int = 1, page_size: int = 10) -> Dict:
+    def paginate(self, items: list, total: int, page: int = 1, page_size: int = 10) -> dict:
         """返回分页响应
         
         构造统一的分页数据响应格式，包含数据列表、总数、当前页码等信息。

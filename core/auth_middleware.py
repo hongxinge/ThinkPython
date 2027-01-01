@@ -27,9 +27,9 @@ ThinkPython 认证中间件
     async def login():
         pass
 """
-from fastapi import Request, HTTPException, status
+from fastapi import Request, status
 from fastapi.responses import JSONResponse
-from typing import Callable, Optional
+from collections.abc import Callable
 from functools import wraps
 
 from helpers.auth import (
@@ -182,7 +182,7 @@ def _is_in_global_whitelist(path: str) -> bool:
     return False
 
 
-async def _authenticate(scope: dict) -> Optional[JSONResponse]:
+async def _authenticate(scope: dict) -> JSONResponse | None:
     """执行认证与权限判定（纯 ASGI，不依赖 BaseHTTPMiddleware）
 
     这是认证逻辑的**唯一实现**，两种中间件入口都复用它：
@@ -302,7 +302,7 @@ async def _authenticate(scope: dict) -> Optional[JSONResponse]:
     return None
 
 
-def _check_permission(payload: dict, endpoint) -> Optional[JSONResponse]:
+def _check_permission(payload: dict, endpoint) -> JSONResponse | None:
     """校验当前用户是否具备接口所需权限
 
     权限来源优先级：
@@ -415,7 +415,7 @@ def _paths_match(request_path: str, route_path: str) -> bool:
     if len(request_parts) != len(route_parts):
         return False
 
-    for req_part, route_part in zip(request_parts, route_parts):
+    for req_part, route_part in zip(request_parts, route_parts, strict=True):
         # 路由参数（如 {user_id}）匹配任何值
         if route_part.startswith("{") and route_part.endswith("}"):
             continue

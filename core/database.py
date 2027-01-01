@@ -28,7 +28,7 @@ ThinkPython 数据库连接管理
         return result.scalars().all()
 """
 import time
-from typing import AsyncGenerator, Optional
+from collections.abc import AsyncGenerator
 
 from loguru import logger
 from sqlalchemy import event
@@ -37,7 +37,6 @@ from sqlalchemy.orm import declarative_base
 
 from config.database import (
     DATABASE_CONFIG,
-    DATABASE_URL,
     DB_SLOW_QUERY_MS,
     dialect_of,
     get_database_url,
@@ -85,7 +84,7 @@ def _enable_sqlite_pragmas(engine) -> None:
             cursor.close()
 
 
-def install_slow_query_logging(engine, threshold_ms: Optional[int] = None, sink=None) -> None:
+def install_slow_query_logging(engine, threshold_ms: int | None = None, sink=None) -> None:
     """为引擎注册慢 SQL 监听（SQLAlchemy 事件，无侵入）
 
     在 ``before_cursor_execute`` / ``after_cursor_execute`` 之间计时，超过阈值时

@@ -15,7 +15,6 @@ ThinkPython 中间件配置
 """
 import time
 import uuid
-from typing import Optional
 
 from fastapi import Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -120,7 +119,7 @@ class RequestLogMiddleware:
     ``core/auth_middleware.AuthMiddleware`` 的说明）。
     """
 
-    def __init__(self, app, slow_request_ms: Optional[int] = None):
+    def __init__(self, app, slow_request_ms: int | None = None):
         self.app = app
         self.slow_threshold_ms = (
             slow_request_ms

@@ -19,7 +19,6 @@
     ``TOKEN_VERSION_CHECK=false`` 时完全跳过校验，回到纯无状态 JWT（零开销），
     适合内部服务或不接受任何额外查库的场景。
 """
-from typing import Optional
 
 from loguru import logger
 
@@ -33,7 +32,7 @@ def _cache_key(user_id: int) -> str:
     return f"{TOKEN_VERSION_CACHE_PREFIX}{user_id}"
 
 
-async def get_current_token_version(user_id: int) -> Optional[int]:
+async def get_current_token_version(user_id: int) -> int | None:
     """获取用户当前的 token 版本号
 
     Args:
@@ -88,7 +87,7 @@ async def get_current_token_version(user_id: int) -> Optional[int]:
     return int(value)
 
 
-async def is_token_version_valid(user_id: int, token_version: Optional[int]) -> bool:
+async def is_token_version_valid(user_id: int, token_version: int | None) -> bool:
     """校验 Token 中的版本号是否仍然有效
 
     Args:

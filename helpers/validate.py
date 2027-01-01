@@ -22,7 +22,6 @@ ThinkPython 参数验证工具
         print(msg)  # "密码验证通过"
 """
 import re
-from typing import Optional
 
 
 def is_email(email: str) -> bool:

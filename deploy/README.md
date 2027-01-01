@@ -34,7 +34,7 @@ deploy/
 
 | 依赖 | 版本 | 说明 |
 |---|---|---|
-| Python | 3.11+ | 仓库开发环境为 3.13 |
+| Python | 3.12+（仓库开发环境为 3.13） |
 | MySQL | 8.0+ | 也可用 SQLite（`DB_TYPE=sqlite`，仅适合单机小流量） |
 | Redis | 6+ | 可选。多 worker 部署下缓存/限流/Token 黑名单**必须**用 Redis |
 | Nginx | 1.20+ | 可选。反向代理、静态文件、HTTPS 终止 |

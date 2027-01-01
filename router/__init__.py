@@ -25,7 +25,6 @@ ThinkPython 路由自动注册模块
     main_router = get_router_by_mode()
     app.include_router(main_router)
 """
-import os
 import importlib
 import inspect
 from pathlib import Path

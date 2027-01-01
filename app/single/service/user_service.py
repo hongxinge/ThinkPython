@@ -29,7 +29,7 @@ Model（数据结构定义）
     # 创建用户
     user = await service.create({"username": "张三", "email": "zhangsan@example.com"})
 """
-from typing import Optional, Dict, Any
+from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.base_service import BaseService
 from app.single.model.user_model import User
@@ -65,7 +65,7 @@ class UserService(BaseService):
         super().__init__(db)
         # 模型类已在类体中声明为类属性，此处无需重复赋值
     
-    async def get_user_by_username(self, username: str) -> Optional[Dict[str, Any]]:
+    async def get_user_by_username(self, username: str) -> dict[str, Any] | None:
         """根据用户名获取用户信息
         
         Args:

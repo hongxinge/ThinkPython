@@ -44,12 +44,12 @@ import re
 import uuid
 import hashlib
 import mimetypes
-from typing import Dict, List, Optional, Any, Union
+from typing import Any
 from pathlib import Path
 from datetime import datetime
 
 from fastapi import UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse
 
 try:
     from config.upload import UPLOAD_CONFIG
@@ -204,7 +204,7 @@ class FileUtil:
         return f"{category}/{now.strftime('%Y/%m/%d')}"
 
     @classmethod
-    def normalize_category(cls, category: Optional[str]) -> str:
+    def normalize_category(cls, category: str | None) -> str:
         """校验并归一化上传分类
 
         分类会参与磁盘路径拼接，必须限制字符集，否则 ``../../evil``
@@ -256,7 +256,7 @@ class FileUtil:
         return f"{prefix}/{subdir}/{filename}"
 
     @classmethod
-    def resolve_upload_path(cls, file_path: Union[str, Path]) -> Path:
+    def resolve_upload_path(cls, file_path: str | Path) -> Path:
         """把客户端传入的路径解析为上传目录内的绝对路径。
 
         规则：
@@ -293,10 +293,10 @@ class FileUtil:
     async def validate_file(
         cls,
         file: UploadFile,
-        allowed_extensions: Optional[set] = None,
-        allowed_mime_types: Optional[set] = None,
-        max_size: Optional[int] = None,
-    ) -> Dict[str, Any]:
+        allowed_extensions: set | None = None,
+        allowed_mime_types: set | None = None,
+        max_size: int | None = None,
+    ) -> dict[str, Any]:
         """验证上传文件是否符合要求
         
         检查文件格式、MIME 类型、文件大小是否满足限制条件。
@@ -368,13 +368,13 @@ class FileUtil:
     async def upload(
         cls,
         file: UploadFile,
-        upload_dir: Optional[str] = None,
+        upload_dir: str | None = None,
         category: str = "files",
-        allowed_extensions: Optional[set] = None,
-        allowed_mime_types: Optional[set] = None,
-        max_size: Optional[int] = None,
-        custom_filename: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        allowed_extensions: set | None = None,
+        allowed_mime_types: set | None = None,
+        max_size: int | None = None,
+        custom_filename: str | None = None,
+    ) -> dict[str, Any]:
         """上传文件
         
         将上传的文件保存到服务器，返回文件信息字典。
@@ -514,12 +514,12 @@ class FileUtil:
     @classmethod
     async def upload_multiple(
         cls,
-        files: List[UploadFile],
-        upload_dir: Optional[str] = None,
+        files: list[UploadFile],
+        upload_dir: str | None = None,
         category: str = "files",
-        allowed_extensions: Optional[set] = None,
-        max_size: Optional[int] = None,
-    ) -> List[Dict[str, Any]]:
+        allowed_extensions: set | None = None,
+        max_size: int | None = None,
+    ) -> list[dict[str, Any]]:
         """批量上传多个文件
         
         Args:
@@ -559,8 +559,8 @@ class FileUtil:
     @classmethod
     def create_download_response(
         cls,
-        file_path: Union[str, Path],
-        filename: Optional[str] = None,
+        file_path: str | Path,
+        filename: str | None = None,
         inline: bool = False,
     ) -> FileResponse:
         """创建文件下载响应
@@ -621,7 +621,7 @@ class FileUtil:
         return response
     
     @classmethod
-    def delete_file(cls, file_path: Union[str, Path]) -> bool:
+    def delete_file(cls, file_path: str | Path) -> bool:
         """删除文件
         
         Args:
@@ -642,12 +642,12 @@ class FileUtil:
             file_path.unlink()
             return True
         except PermissionError:
-            raise PermissionError(f"文件被占用，无法删除: {file_path}")
+            raise PermissionError(f"文件被占用，无法删除: {file_path}") from None
         except OSError as e:
-            raise OSError(f"删除文件失败: {file_path}, 错误: {e}")
+            raise OSError(f"删除文件失败: {file_path}, 错误: {e}") from e
     
     @classmethod
-    def get_file_info(cls, file_path: Union[str, Path]) -> Dict[str, Any]:
+    def get_file_info(cls, file_path: str | Path) -> dict[str, Any]:
         """获取文件详细信息
         
         Args:
@@ -687,7 +687,7 @@ class FileUtil:
         }
     
     @classmethod
-    def calculate_hash(cls, file_path: Union[str, Path], algorithm: str = "md5") -> str:
+    def calculate_hash(cls, file_path: str | Path, algorithm: str = "md5") -> str:
         """计算文件哈希值
         
         用于文件去重、完整性校验等场景。
@@ -729,7 +729,7 @@ class FileUtil:
         return os.path.abspath(cls.DEFAULT_UPLOAD_DIR)
     
     @classmethod
-    def clean_empty_dirs(cls, base_dir: Optional[str] = None) -> int:
+    def clean_empty_dirs(cls, base_dir: str | None = None) -> int:
         """清理空目录
         
         递归删除指定目录下的所有空子目录。

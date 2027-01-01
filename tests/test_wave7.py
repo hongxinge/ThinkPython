@@ -12,10 +12,8 @@
 from __future__ import annotations
 
 import asyncio
-import io
 import subprocess
 import sys
-import zipfile
 from pathlib import Path
 
 import pytest

@@ -30,7 +30,7 @@ ThinkPython 公共认证服务
 import hashlib
 import hmac
 import secrets
-from typing import Optional, Dict, Any
+from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from core.base_service import BaseService
@@ -72,7 +72,7 @@ class AuthService(BaseService):
         # 关联到公共 User 模型，所有认证操作都基于此模型
         self.model_class = User
     
-    async def login(self, username: str, password: str) -> Optional[Dict[str, Any]]:
+    async def login(self, username: str, password: str) -> dict[str, Any] | None:
         """用户登录验证
         
         验证用户名和密码是否正确，如果验证通过则生成 Token。
@@ -208,7 +208,7 @@ class AuthService(BaseService):
         except Exception:  # noqa: BLE001
             pass
 
-    async def verify_token(self, token: str) -> Optional[Dict[str, Any]]:
+    async def verify_token(self, token: str) -> dict[str, Any] | None:
         """验证 JWT Token 的有效性
         
         解析 Token 并检查是否过期，如果 Token 有效则返回载荷数据。

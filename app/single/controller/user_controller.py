@@ -21,7 +21,6 @@ Controller -> Service -> Model
 使用 Pydantic 模型（UserCreateRequest/UserUpdateRequest）进行请求体验证，
 FastAPI 会自动验证请求参数并返回 422 错误。
 """
-from typing import Optional
 from pydantic import BaseModel
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,7 +42,7 @@ class UserCreateRequest(BaseModel):
     """
     username: str  # 用户名，必填
     email: str  # 邮箱，必填
-    mobile: Optional[str] = None  # 手机号，可选
+    mobile: str | None = None  # 手机号，可选
 
 
 class UserUpdateRequest(BaseModel):
@@ -57,9 +56,9 @@ class UserUpdateRequest(BaseModel):
         email: 邮箱地址，可选
         mobile: 手机号，可选
     """
-    username: Optional[str] = None  # 用户名，可选
-    email: Optional[str] = None  # 邮箱，可选
-    mobile: Optional[str] = None  # 手机号，可选
+    username: str | None = None  # 用户名，可选
+    email: str | None = None  # 邮箱，可选
+    mobile: str | None = None  # 手机号，可选
 
 
 class UserController(BaseController):

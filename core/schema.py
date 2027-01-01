@@ -23,7 +23,7 @@ FastAPI 会据此生成精确 schema，``think.py make-client`` 也就能生成�
 
 from __future__ import annotations
 
-from typing import Generic, List, Optional, TypeVar
+from typing import Generic, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -45,8 +45,8 @@ class ApiResponse(BaseModel, Generic[T]):
 
     code: int = Field(default=200, description="业务状态码，200 表示成功")
     message: str = Field(default="success", description="提示信息")
-    data: Optional[T] = Field(default=None, description="业务数据")
-    request_id: Optional[str] = Field(default=None, description="请求追踪 ID")
+    data: T | None = Field(default=None, description="业务数据")
+    request_id: str | None = Field(default=None, description="请求追踪 ID")
 
 
 class PageData(BaseModel, Generic[T]):
@@ -55,7 +55,7 @@ class PageData(BaseModel, Generic[T]):
     与 ``BaseController.paginate()`` 的返回完全对应，可直接套用。
     """
 
-    items: List[T] = Field(default_factory=list, description="当前页数据")
+    items: list[T] = Field(default_factory=list, description="当前页数据")
     total: int = Field(default=0, description="总记录数")
     page: int = Field(default=1, description="当前页码，从 1 开始")
     page_size: int = Field(default=10, description="每页条数")

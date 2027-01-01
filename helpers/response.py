@@ -29,11 +29,11 @@ ThinkPython 响应封装助手函数
         if not valid:
             return error_response(message="创建失败")
 """
-from typing import Any, Dict, List, Optional
+from typing import Any
 from fastapi.responses import JSONResponse
 
 
-def success_response(data: Any = None, message: str = "success", code: int = 200) -> Dict:
+def success_response(data: Any = None, message: str = "success", code: int = 200) -> dict:
     """构造成功响应字典
     
     Args:
@@ -55,7 +55,7 @@ def success_response(data: Any = None, message: str = "success", code: int = 200
     }
 
 
-def error_response(message: str = "error", code: int = 500, data: Any = None) -> Dict:
+def error_response(message: str = "error", code: int = 500, data: Any = None) -> dict:
     """构造错误响应字典
     
     Args:
@@ -77,7 +77,7 @@ def error_response(message: str = "error", code: int = 500, data: Any = None) ->
     }
 
 
-def paginate_response(items: List[Any], total: int, page: int = 1, page_size: int = 10) -> Dict:
+def paginate_response(items: list[Any], total: int, page: int = 1, page_size: int = 10) -> dict:
     """构造分页响应字典
     
     Args:
@@ -121,7 +121,7 @@ def paginate_response(items: List[Any], total: int, page: int = 1, page_size: in
     }
 
 
-def json_response(data: Dict, status_code: int = 200) -> JSONResponse:
+def json_response(data: dict, status_code: int = 200) -> JSONResponse:
     """构造 FastAPI JSONResponse 对象
     
     当需要直接控制 HTTP 状态码时使用此函数，

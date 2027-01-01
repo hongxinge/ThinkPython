@@ -15,7 +15,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any
+from collections.abc import Iterable
 
 # HTTP 方法在 OpenAPI 中的合法取值（排除已废弃的 trace）
 _HTTP_METHODS = ("get", "post", "put", "patch", "delete", "head", "options")
@@ -26,7 +27,7 @@ LEVEL_WARN = "warn"
 LEVEL_INFO = "info"
 
 
-def build_schema(app: Any = None) -> Dict[str, Any]:
+def build_schema(app: Any = None) -> dict[str, Any]:
     """构建 OpenAPI schema
 
     Args:
@@ -48,7 +49,7 @@ def export_schema(
     output: Path | str,
     app: Any = None,
     indent: int = 2,
-) -> Tuple[Path, int]:
+) -> tuple[Path, int]:
     """把 schema 导出为 JSON 文件
 
     Args:
@@ -67,7 +68,7 @@ def export_schema(
     return path.resolve(), len(content.encode("utf-8"))
 
 
-def _iter_operations(schema: Dict[str, Any]) -> Iterable[Tuple[str, str, Dict[str, Any]]]:
+def _iter_operations(schema: dict[str, Any]) -> Iterable[tuple[str, str, dict[str, Any]]]:
     """遍历所有操作，产出 (方法大写, 路径, 操作定义)"""
     for path, item in (schema.get("paths") or {}).items():
         for method in _HTTP_METHODS:
@@ -76,7 +77,7 @@ def _iter_operations(schema: Dict[str, Any]) -> Iterable[Tuple[str, str, Dict[st
                 yield method.upper(), path, operation
 
 
-def _is_loose_object(schema: Optional[Dict[str, Any]]) -> bool:
+def _is_loose_object(schema: dict[str, Any] | None) -> bool:
     """判断响应 schema 是否是「任意对象」
 
     ``response_model=dict`` 或完全未声明时，FastAPI 会生成
@@ -93,7 +94,7 @@ def _is_loose_object(schema: Optional[Dict[str, Any]]) -> bool:
     return bool(extra) and not props
 
 
-def _success_schema(operation: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def _success_schema(operation: dict[str, Any]) -> dict[str, Any] | None:
     """取成功响应的 JSON schema（200 / 201 / 2XX）"""
     responses = operation.get("responses") or {}
     for code in ("200", "201", "202", "2XX"):
@@ -104,7 +105,7 @@ def _success_schema(operation: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     return None
 
 
-def inspect_schema(schema: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def inspect_schema(schema: dict[str, Any] | None = None) -> dict[str, Any]:
     """对契约做质量体检
 
     检查项与影响：
@@ -122,14 +123,14 @@ def inspect_schema(schema: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     if schema is None:
         schema = build_schema()
 
-    issues: List[Dict[str, str]] = []
+    issues: list[dict[str, str]] = []
     operations = list(_iter_operations(schema))
 
-    loose_responses: List[str] = []
-    missing_summary: List[str] = []
-    missing_tags: List[str] = []
-    missing_body: List[str] = []
-    unprefixed: List[str] = []
+    loose_responses: list[str] = []
+    missing_summary: list[str] = []
+    missing_tags: list[str] = []
+    missing_body: list[str] = []
+    unprefixed: list[str] = []
 
     for method, path, operation in operations:
         label = f"{method} {path}"
@@ -211,7 +212,7 @@ def inspect_schema(schema: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     }
 
 
-def format_report(report: Dict[str, Any], color: bool = True) -> str:
+def format_report(report: dict[str, Any], color: bool = True) -> str:
     """把体检结果格式化为可直接打印的文本"""
     bold = "\033[1m" if color else ""
     dim = "\033[2m" if color else ""
@@ -219,7 +220,7 @@ def format_report(report: Dict[str, Any], color: bool = True) -> str:
     cyan = "\033[36m" if color else ""
     reset = "\033[0m" if color else ""
 
-    lines: List[str] = []
+    lines: list[str] = []
     lines.append(
         f"{bold}契约规模{reset}  接口 {report['total_operations']} 个 · "
         f"数据模型 {report['total_schemas']} 个"

@@ -27,7 +27,8 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any
+from collections.abc import Sequence
 
 # ---------------------------------------------------------------------------
 # 命名与类型映射
@@ -78,7 +79,7 @@ _PRIMITIVES = {
 }
 
 
-def ts_type(schema: Optional[Dict[str, Any]], depth: int = 0) -> str:
+def ts_type(schema: dict[str, Any] | None, depth: int = 0) -> str:
     """把 JSON Schema 转为 TypeScript 类型表达式
 
     Args:
@@ -113,7 +114,7 @@ def ts_type(schema: Optional[Dict[str, Any]], depth: int = 0) -> str:
         if isinstance(variants, list) and variants:
             rendered = [ts_type(v, depth) for v in variants]
             # 去掉重复项，anyOf 里常见 [T, {type: null}]
-            unique: List[str] = []
+            unique: list[str] = []
             for item in rendered:
                 if item not in unique:
                     unique.append(item)
@@ -175,7 +176,7 @@ def ts_type(schema: Optional[Dict[str, Any]], depth: int = 0) -> str:
     return "unknown"
 
 
-def _render_schema_block(name: str, schema: Dict[str, Any]) -> str:
+def _render_schema_block(name: str, schema: dict[str, Any]) -> str:
     """把一个顶级 schema 渲染为接口或类型别名"""
     description = (schema.get("description") or "").strip()
 
@@ -233,17 +234,17 @@ class Operation:
         self,
         method: str,
         path: str,
-        raw: Dict[str, Any],
-        components: Optional[Dict[str, Any]] = None,
+        raw: dict[str, Any],
+        components: dict[str, Any] | None = None,
     ):
         self.method = method.upper()
         self.path = path
         self.name = _method_name(method, path)
         self.summary = (raw.get("summary") or "").strip()
         self.description = (raw.get("description") or "").strip()
-        self.path_params: List[Dict[str, Any]] = []
-        self.query_params: List[Dict[str, Any]] = []
-        self.body_type: Optional[str] = None
+        self.path_params: list[dict[str, Any]] = []
+        self.query_params: list[dict[str, Any]] = []
+        self.body_type: str | None = None
         self.body_required = False
         self.result_type = "unknown"
 
@@ -288,9 +289,9 @@ class Operation:
             break
 
     @property
-    def signature_params(self) -> List[str]:
+    def signature_params(self) -> list[str]:
         """生成函数形参列表（不含 http 与 options）"""
-        parts: List[str] = []
+        parts: list[str] = []
         for param in self.path_params:
             parts.append(f"{_safe_param(param['name'])}: {param['type']}")
         if self.body_type:
@@ -299,7 +300,7 @@ class Operation:
         return parts
 
     @property
-    def query_type(self) -> Optional[str]:
+    def query_type(self) -> str | None:
         if not self.query_params:
             return None
         fields = []
@@ -310,7 +311,7 @@ class Operation:
 
     def render(self) -> str:
         """渲染为 TS 函数"""
-        doc_lines: List[str] = []
+        doc_lines: list[str] = []
         title = self.summary or f"{self.method} {self.path}"
         doc_lines.append(f"/**\n * {title}")
         if self.summary:
@@ -330,11 +331,11 @@ class Operation:
 
         # 组装传给 http.request 的 options
         # 注意：query 在客户端统一走 RequestOptions.params（fetch 的查询串）
-        fields: List[str] = []
+        fields: list[str] = []
         if self.body_type:
             fields.append("body")
 
-        merged_params: List[str] = []
+        merged_params: list[str] = []
         if has_query:
             merged_params.append("...query")
         for param in self.path_params:
@@ -356,7 +357,7 @@ class Operation:
         )
 
 
-def _lookup_ref(name: str, components: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+def _lookup_ref(name: str, components: dict[str, Any] | None) -> dict[str, Any] | None:
     """按 schema 名查 components"""
     if not components:
         return None
@@ -364,7 +365,7 @@ def _lookup_ref(name: str, components: Optional[Dict[str, Any]]) -> Optional[Dic
     return target if isinstance(target, dict) else None
 
 
-def is_response_wrapper(schema: Dict[str, Any], components: Optional[Dict[str, Any]]) -> bool:
+def is_response_wrapper(schema: dict[str, Any], components: dict[str, Any] | None) -> bool:
     """判断某个 schema 是否为统一响应包装（{code, message, data}）
 
     服务端用 ``ApiResponse[T]`` 声明后，FastAPI 会生成 ``ApiResponse_LoginData_``
@@ -393,8 +394,8 @@ def _strip_optional_null(type_expr: str) -> str:
 
 
 def _normalize_result_type(
-    schema: Optional[Dict[str, Any]],
-    components: Optional[Dict[str, Any]] = None,
+    schema: dict[str, Any] | None,
+    components: dict[str, Any] | None = None,
 ) -> str:
     """成功响应类型归一化
 
@@ -426,7 +427,7 @@ def _normalize_result_type(
     return _strip_optional_null(ts_type(schema))
 
 
-def wrapper_schema_names(schema: Dict[str, Any]) -> set:
+def wrapper_schema_names(schema: dict[str, Any]) -> set:
     """收集所有"响应包装" schema 名，生成 types.ts 时跳过它们
 
     客户端用泛型 ``ApiResponse<T>`` 表达同一结构，再生成一份扁平接口纯属噪音。
@@ -776,7 +777,7 @@ _TSCONFIG = '''{
 '''
 
 
-def _render_types(schema: Dict[str, Any]) -> str:
+def _render_types(schema: dict[str, Any]) -> str:
     """生成 types.ts"""
     schemas = (schema.get("components") or {}).get("schemas") or {}
 
@@ -805,7 +806,7 @@ def _render_types(schema: Dict[str, Any]) -> str:
         "}\n"
     )
 
-    blocks: List[str] = []
+    blocks: list[str] = []
     skip_names = wrapper_schema_names(schema)
     for name in sorted(schemas):
         if name in skip_names:
@@ -834,7 +835,7 @@ def _render_api(operations: Sequence[Operation]) -> str:
     )
 
     # 引用到的 schema 类型需要 import（值类型 + 仅类型导入）
-    used_refs: List[str] = []
+    used_refs: list[str] = []
     for op in operations:
         for candidate in (op.body_type, op.result_type):
             if not candidate:
@@ -852,10 +853,10 @@ def _render_api(operations: Sequence[Operation]) -> str:
 
 def _render_readme(
     operations: Sequence[Operation],
-    report: Optional[Dict[str, Any]],
+    report: dict[str, Any] | None,
     base_url_hint: str,
 ) -> str:
-    lines: List[str] = [
+    lines: list[str] = [
         "# ThinkPython 客户端 SDK",
         "",
         "由 `python think.py make-client` 从服务端 OpenAPI 契约生成，**请勿手工修改**。",
@@ -960,10 +961,10 @@ def _render_readme(
 
 def generate(
     out_dir: Path | str,
-    schema: Optional[Dict[str, Any]] = None,
+    schema: dict[str, Any] | None = None,
     base_url_hint: str = "http://localhost:8000",
-    report: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+    report: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """生成完整的 TS SDK 到指定目录
 
     Args:
@@ -984,7 +985,7 @@ def generate(
     src = root / "src"
     src.mkdir(parents=True, exist_ok=True)
 
-    operations: List[Operation] = []
+    operations: list[Operation] = []
     components = (schema.get("components") or {}).get("schemas") or {}
     for path, item in (schema.get("paths") or {}).items():
         for method in _HTTP_METHOD_ORDER:
@@ -993,7 +994,7 @@ def generate(
                 operations.append(Operation(method, path, raw, components))
 
     # 同名方法去重（不同路径可能生成相同名字，例如 /a/{id} 与 /a/id）
-    seen: Dict[str, int] = {}
+    seen: dict[str, int] = {}
     for op in operations:
         if op.name in seen:
             seen[op.name] += 1
@@ -1001,7 +1002,7 @@ def generate(
         else:
             seen[op.name] = 1
 
-    written: List[str] = []
+    written: list[str] = []
 
     (src / "types.ts").write_text(_render_types(schema), encoding="utf-8")
     written.append("src/types.ts")

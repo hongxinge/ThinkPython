@@ -39,7 +39,8 @@ import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any
+from collections.abc import Iterator
 
 from fastapi import UploadFile
 
@@ -69,7 +70,7 @@ class ChunkedUploadError(ValueError):
     """
 
 
-def _chunked_config() -> Dict[str, Any]:
+def _chunked_config() -> dict[str, Any]:
     """读取分片上传配置（带默认值，避免环境模板缺项时崩溃）"""
     cfg = UPLOAD_CONFIG
     return {
@@ -109,7 +110,7 @@ class ChunkedUploadManager:
         return cls._session_dir(upload_id) / _META_NAME
 
     @classmethod
-    def _read_meta(cls, upload_id: str) -> Optional[Dict[str, Any]]:
+    def _read_meta(cls, upload_id: str) -> dict[str, Any] | None:
         if not _UPLOAD_ID_RE.match(upload_id):
             return None
         path = cls._meta_path(upload_id)
@@ -121,7 +122,7 @@ class ChunkedUploadManager:
             return None
 
     @classmethod
-    def _write_meta(cls, upload_id: str, meta: Dict[str, Any]) -> None:
+    def _write_meta(cls, upload_id: str, meta: dict[str, Any]) -> None:
         """原子写入 meta，避免中断留下半个 JSON"""
         path = cls._meta_path(upload_id)
         tmp = path.with_suffix(".tmp")
@@ -129,7 +130,7 @@ class ChunkedUploadManager:
         os.replace(tmp, path)
 
     @classmethod
-    def _require_session(cls, upload_id: str) -> Dict[str, Any]:
+    def _require_session(cls, upload_id: str) -> dict[str, Any]:
         """取会话，不存在或已过期则报错"""
         meta = cls._read_meta(upload_id)
         if meta is None:
@@ -192,9 +193,9 @@ class ChunkedUploadManager:
         cls,
         filename: str,
         total_size: int,
-        chunk_size: Optional[int] = None,
+        chunk_size: int | None = None,
         category: str = "files",
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """初始化分片上传会话
 
         Args:
@@ -272,7 +273,7 @@ class ChunkedUploadManager:
         }
 
     @classmethod
-    def status(cls, upload_id: str) -> Dict[str, Any]:
+    def status(cls, upload_id: str) -> dict[str, Any]:
         """查询会话状态，用于断点续传：客户端据此只补缺失分片"""
         meta = cls._require_session(upload_id)
         received = sorted(int(i) for i in meta.get("received", []))
@@ -294,7 +295,7 @@ class ChunkedUploadManager:
         upload_id: str,
         index: int,
         file: UploadFile,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """保存单个分片
 
         同一分片重复上传是幂等的（覆盖写），客户端重试无需特殊处理。
@@ -400,7 +401,7 @@ class ChunkedUploadManager:
                         raise ChunkedUploadError(busy_msg) from None
                     acquired = True
                 else:
-                    raise ChunkedUploadError(busy_msg)
+                    raise ChunkedUploadError(busy_msg) from None
             yield
         finally:
             if acquired:
@@ -408,7 +409,7 @@ class ChunkedUploadManager:
                 shutil.rmtree(lock_path, ignore_errors=True)
 
     @classmethod
-    def complete(cls, upload_id: str) -> Dict[str, Any]:
+    def complete(cls, upload_id: str) -> dict[str, Any]:
         """合并所有分片为最终文件（跨进程互斥）
 
         合并走流式拷贝，内存占用与文件大小无关；合并完成后删除整个会话目录。
@@ -426,7 +427,7 @@ class ChunkedUploadManager:
             return cls._complete_locked(upload_id)
 
     @classmethod
-    def _complete_locked(cls, upload_id: str) -> Dict[str, Any]:
+    def _complete_locked(cls, upload_id: str) -> dict[str, Any]:
         """实际合并逻辑；调用方必须持有 ``_complete_lock``"""
         meta = cls._require_session(upload_id)
         total_chunks = meta["total_chunks"]
@@ -503,7 +504,7 @@ class ChunkedUploadManager:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def _expected_size(meta: Dict[str, Any], index: int) -> int:
+    def _expected_size(meta: dict[str, Any], index: int) -> int:
         """计算某个分片的预期字节数（最后一片通常小于 chunk_size）"""
         chunk_size = meta["chunk_size"]
         total_size = meta["total_size"]

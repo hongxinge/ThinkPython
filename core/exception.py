@@ -24,7 +24,7 @@ ThinkPython 异常处理模块
     
     # 全局异常处理器会自动捕获并返回统一的 JSON 响应
 """
-from typing import Any, Dict, Optional
+from typing import Any
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
@@ -34,7 +34,7 @@ from core.context import get_request_id
 from core.error_codes import ErrorCode, http_status_of
 
 
-def error_payload(code: int, message: str, data: Any = None) -> Dict[str, Any]:
+def error_payload(code: int, message: str, data: Any = None) -> dict[str, Any]:
     """构造统一的错误响应体
 
     客户端契约（1.x 内不变）::
@@ -84,7 +84,7 @@ class AppException(Exception):
         message: str = "操作失败",
         code: int = 500,
         data: Any = None,
-        status_code: Optional[int] = None,
+        status_code: int | None = None,
     ):
         self.message = message
         self.code = code
@@ -93,7 +93,7 @@ class AppException(Exception):
         super().__init__(message)
 
     @staticmethod
-    def _resolve_status_code(status_code: Optional[int], code: int) -> int:
+    def _resolve_status_code(status_code: int | None, code: int) -> int:
         """解析 HTTP 状态码。
 
         规则（按优先级）：
@@ -175,7 +175,7 @@ class AccountLockedException(AppException):
         raise AccountLockedException("登录失败次数过多，请 30 分钟后再试")
     """
 
-    def __init__(self, message: str = "登录失败次数过多，请稍后再试", retry_after: Optional[int] = None):
+    def __init__(self, message: str = "登录失败次数过多，请稍后再试", retry_after: int | None = None):
         data = {"retry_after": retry_after} if retry_after is not None else None
         super().__init__(message=message, code=ErrorCode.ACCOUNT_LOCKED, data=data)
 

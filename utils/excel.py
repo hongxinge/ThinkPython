@@ -42,7 +42,7 @@ ThinkPython Excel 导入导出工具类
 """
 import os
 import tempfile
-from typing import Dict, List, Optional, Any, Union
+from typing import Any
 from pathlib import Path
 from datetime import datetime
 
@@ -56,7 +56,7 @@ try:
 except ImportError:
     raise ImportError(
         "openpyxl 未安装，请运行: pip install openpyxl"
-    )
+    ) from None
 
 
 class ExcelUtil:
@@ -111,7 +111,7 @@ class ExcelUtil:
     DEFAULT_COLUMN_WIDTH = 18
     
     @classmethod
-    def validate_file(cls, file_path: Union[str, Path]) -> bool:
+    def validate_file(cls, file_path: str | Path) -> bool:
         """验证 Excel 文件是否有效
         
         检查文件是否存在、扩展名是否正确。
@@ -174,11 +174,11 @@ class ExcelUtil:
     @classmethod
     def read_excel(
         cls,
-        file_path: Union[str, Path],
-        sheet_name: Optional[str] = None,
+        file_path: str | Path,
+        sheet_name: str | None = None,
         header_row: int = 1,
         start_row: int = 2,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """从文件路径读取 Excel 文件，返回字典列表
         
         将 Excel 表格数据转换为 Python 字典列表，每行对应一个字典。
@@ -240,10 +240,10 @@ class ExcelUtil:
     async def read_from_upload(
         cls,
         file: UploadFile,
-        sheet_name: Optional[str] = None,
+        sheet_name: str | None = None,
         header_row: int = 1,
         start_row: int = 2,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """从 FastAPI 上传的文件对象读取 Excel 数据
         
         直接读取上传的文件内容，无需先保存到本地。
@@ -291,9 +291,9 @@ class ExcelUtil:
     async def read_with_mapping_from_upload(
         cls,
         file: UploadFile,
-        column_mapping: Dict[str, str],
-        sheet_name: Optional[str] = None,
-    ) -> List[Dict[str, Any]]:
+        column_mapping: dict[str, str],
+        sheet_name: str | None = None,
+    ) -> list[dict[str, Any]]:
         """从上传的文件读取 Excel 并映射列名
         
         将 Excel 中的列名映射为自定义的键名，便于与数据库字段对应。
@@ -334,10 +334,10 @@ class ExcelUtil:
     @classmethod
     def read_with_mapping(
         cls,
-        file_path: Union[str, Path],
-        column_mapping: Dict[str, str],
-        sheet_name: Optional[str] = None,
-    ) -> List[Dict[str, Any]]:
+        file_path: str | Path,
+        column_mapping: dict[str, str],
+        sheet_name: str | None = None,
+    ) -> list[dict[str, Any]]:
         """读取 Excel 并映射列名
         
         将 Excel 中的列名映射为自定义的键名，便于与数据库字段对应。
@@ -371,13 +371,13 @@ class ExcelUtil:
     @classmethod
     def write_excel(
         cls,
-        data: List[Dict[str, Any]],
-        headers: Dict[str, str],
-        output_path: Union[str, Path],
+        data: list[dict[str, Any]],
+        headers: dict[str, str],
+        output_path: str | Path,
         sheet_name: str = DEFAULT_SHEET_NAME,
         auto_width: bool = True,
         zebra_stripe: bool = True,
-        title: Optional[str] = None,
+        title: str | None = None,
     ) -> str:
         """将数据导出为 Excel 文件
         
@@ -500,13 +500,13 @@ class ExcelUtil:
     @classmethod
     def create_download_response(
         cls,
-        data: List[Dict[str, Any]],
-        headers: Dict[str, str],
+        data: list[dict[str, Any]],
+        headers: dict[str, str],
         filename: str,
         sheet_name: str = DEFAULT_SHEET_NAME,
         auto_width: bool = True,
         zebra_stripe: bool = True,
-        title: Optional[str] = None,
+        title: str | None = None,
     ) -> FileResponse:
         """创建 Excel 下载响应（用于 FastAPI 接口返回）
         
@@ -572,9 +572,9 @@ class ExcelUtil:
     @classmethod
     def get_column_summary(
         cls,
-        data: List[Dict[str, Any]],
-        headers: Dict[str, str],
-    ) -> Dict[str, Dict[str, Any]]:
+        data: list[dict[str, Any]],
+        headers: dict[str, str],
+    ) -> dict[str, dict[str, Any]]:
         """获取 Excel 列的统计摘要信息
         
         用于导入前预览数据，返回每列的数据类型、空值数量等统计信息。

@@ -22,7 +22,7 @@ ThinkPython 工具类模块
     data = parse_json('{"name": "张三"}')
 """
 from datetime import datetime
-from typing import Any, Dict, List
+from typing import Any
 import json
 
 
@@ -57,7 +57,7 @@ class JsonEncoder(json.JSONEncoder):
         return super().default(obj)
 
 
-def to_dict(obj: Any) -> Dict:
+def to_dict(obj: Any) -> dict:
     """将对象实例转换为字典
     
     通过读取对象的 __dict__ 属性获取所有实例变量，

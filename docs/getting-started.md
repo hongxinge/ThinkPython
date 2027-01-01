@@ -4,10 +4,15 @@
 
 ## 前置准备
 
-确保已安装框架并启动服务：
+环境要求 **Python 3.12+**。确保已安装框架并启动服务：
 
 ```bash
-pip install -r requirements.txt
+# 推荐：uv（依赖真源为 pyproject.toml，锁定版本见 uv.lock）
+uv sync --extra dev
+
+# 或使用 pip（requirements-dev.txt 是 pyproject 的兼容导出）
+pip install -r requirements-dev.txt
+
 python think.py run
 ```
 

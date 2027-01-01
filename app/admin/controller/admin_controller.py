@@ -19,14 +19,12 @@ ThinkPython 示例后台管理员控制器 - 多模块模式
 - Token 必须设置合理的过期时间
 - 敏感操作需要二次验证
 """
-from typing import List
 
 from pydantic import BaseModel, Field
 
 from core.base_controller import BaseController
 from core.schema import ApiResponse
 from helpers.auth import require_permission
-from helpers.response import success_response
 
 
 class AdminLoginRequest(BaseModel):
@@ -65,7 +63,7 @@ class MenuItem(BaseModel):
 class AdminMenuData(BaseModel):
     """菜单权限返回的业务数据"""
 
-    menus: List[MenuItem] = Field(default_factory=list, description="可访问的菜单列表")
+    menus: list[MenuItem] = Field(default_factory=list, description="可访问的菜单列表")
 
 
 class AdminController(BaseController):

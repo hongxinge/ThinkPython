@@ -26,14 +26,13 @@
     否则旧 Token 里的 role 会一直沿用到过期。
 """
 import os
-from typing import Dict, Set
 
 # 默认角色：新注册用户与未显式指定角色的用户
 DEFAULT_ROLE = os.getenv("DEFAULT_ROLE", "user")
 
 # 角色 -> 权限集合
 # 生产项目按业务补充，例如运营 "operator": {"order:read", "user:read"}
-ROLE_PERMISSIONS: Dict[str, Set[str]] = {
+ROLE_PERMISSIONS: dict[str, set[str]] = {
     # 超级管理员：拥有全部权限
     "admin": {"*"},
     # 普通用户：只能读写自己的资料
@@ -41,7 +40,7 @@ ROLE_PERMISSIONS: Dict[str, Set[str]] = {
 }
 
 
-def get_role_permissions(role: str) -> Set[str]:
+def get_role_permissions(role: str) -> set[str]:
     """获取角色对应的权限集合
 
     Args:

@@ -39,10 +39,8 @@ ThinkPython API 限流中间件
     }
 """
 import time
-import hashlib
-from typing import Dict, Optional, Any
-from collections import defaultdict
-from fastapi import Request, Response
+from typing import Any
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from loguru import logger
 
@@ -126,7 +124,7 @@ class MemoryRateLimiter:
     """
     
     def __init__(self):
-        self.buckets: Dict[str, TokenBucket] = {}
+        self.buckets: dict[str, TokenBucket] = {}
     
     async def is_allowed(self, key: str, rate: float, capacity: int) -> bool:
         """检查是否允许请求（与 Redis 限流器保持同一异步接口）
@@ -266,7 +264,7 @@ class RateLimitMiddleware:
         rules: 限流规则字典
     """
     
-    def __init__(self, rules: Dict[str, Dict[str, Any]] = None):
+    def __init__(self, rules: dict[str, dict[str, Any]] = None):
         """初始化限流中间件
         
         Args:
@@ -325,13 +323,12 @@ class RateLimitMiddleware:
         # 否则所有用户会共用一个限流桶（等于全站被一起限流）
         client_ip = get_client_ip(request)
         path = request.url.path
-        method = request.method
         
         # 1. 检查全局限流
         if "global" in self.rules:
             rule = self.rules["global"]
             rate = rule["requests"] / rule["period"]
-            if not await self._check(f"global", rate, rule["requests"]):
+            if not await self._check("global", rate, rule["requests"]):
                 return self._rate_limit_response("系统繁忙，请稍后再试", rule)
         
         # 2. 检查 IP 限流
@@ -441,7 +438,7 @@ class RateLimitMiddleware:
 
         return False
     
-    def _rate_limit_response(self, message: str, rule: Optional[Dict[str, Any]] = None) -> JSONResponse:
+    def _rate_limit_response(self, message: str, rule: dict[str, Any] | None = None) -> JSONResponse:
         """生成限流响应
 
         客户端契约：
@@ -475,7 +472,7 @@ class RateLimitMiddleware:
         )
 
 
-def setup_rate_limit(app, rules: Dict[str, Dict[str, Any]] = None):
+def setup_rate_limit(app, rules: dict[str, dict[str, Any]] = None):
     """在 FastAPI 应用中注册限流中间件
     
     Args:

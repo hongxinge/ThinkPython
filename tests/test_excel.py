@@ -6,8 +6,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pytest
 import tempfile
 from pathlib import Path
-from datetime import datetime
-from unittest.mock import AsyncMock, MagicMock
 
 from utils.excel import ExcelUtil
 
@@ -183,7 +181,7 @@ class TestExcelReadWriteRoundtrip:
             ExcelUtil.write_excel(original_data, headers, tmp_path)
             result = ExcelUtil.read_excel(tmp_path)
             assert len(result) == len(original_data)
-            for orig, read_row in zip(original_data, result):
+            for orig, read_row in zip(original_data, result, strict=True):
                 for key in orig:
                     assert read_row[key] == orig[key]
         finally:

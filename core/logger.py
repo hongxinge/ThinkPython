@@ -18,7 +18,6 @@
     logger.info("业务日志")
 """
 import sys
-from typing import Optional
 
 from loguru import logger
 
@@ -59,7 +58,7 @@ def _make_patcher(tzinfo):
     return patcher
 
 
-def setup_logging(level: Optional[str] = None) -> None:
+def setup_logging(level: str | None = None) -> None:
     """初始化全局日志
 
     Args:

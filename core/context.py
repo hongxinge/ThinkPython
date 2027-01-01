@@ -19,7 +19,7 @@
 """
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Iterator, Optional
+from collections.abc import Iterator
 
 # 当前请求的追踪 ID；空字符串表示不在请求上下文中（如 CLI、迁移脚本）
 _request_id: ContextVar[str] = ContextVar("request_id", default="")
@@ -49,7 +49,7 @@ def get_client_ip() -> str:
 
 
 @contextmanager
-def bind_request_id(request_id: str, client_ip: Optional[str] = None) -> Iterator[str]:
+def bind_request_id(request_id: str, client_ip: str | None = None) -> Iterator[str]:
     """在 with 块内绑定 request_id（以及可选的客户端 IP），退出时自动还原
 
     Args:

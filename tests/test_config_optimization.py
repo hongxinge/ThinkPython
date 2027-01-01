@@ -56,9 +56,6 @@ class TestDatabaseUrlConfig:
     def test_database_independent_constants(self):
         """测试独立配置常量存在"""
         from config.database import DB_TYPE, DB_ENABLED, DB_HOST, DB_PORT
-        from config.database import DB_NAME, DB_USER, DB_PASSWORD
-        from config.database import DB_POOL_SIZE, DB_MAX_OVERFLOW
-        from config.database import DB_SQLITE_PATH
         
         assert isinstance(DB_TYPE, str)
         assert isinstance(DB_ENABLED, bool)
@@ -79,7 +76,6 @@ class TestRedisUrlConfig:
     def test_redis_independent_constants(self):
         """测试独立配置常量存在"""
         from config.cache import REDIS_HOST, REDIS_PORT, REDIS_DB
-        from config.cache import REDIS_PASSWORD, REDIS_MAX_CONNECTIONS
         
         assert isinstance(REDIS_HOST, str)
         assert isinstance(REDIS_PORT, int)

@@ -12,7 +12,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
 import pytest_asyncio
-import asyncio
 from httpx import AsyncClient, ASGITransport
 
 from main import create_app
@@ -151,7 +150,6 @@ class TestExcelUtility:
     def test_excel_write_and_read_real_file(self, tmp_path):
         """测试实际写入和读取 Excel 文件"""
         from utils.excel import ExcelUtil
-        import json
 
         output_file = str(tmp_path / "test_export.xlsx")
         data = [

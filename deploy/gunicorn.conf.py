@@ -111,12 +111,12 @@ def on_starting(server):
 
 def when_ready(server):
     """服务器就绪后执行"""
-    print("✅ ThinkPython 已就绪，监听: {}".format(server.address))
+    print(f"✅ ThinkPython 已就绪，监听: {server.address}")
 
 def worker_int(worker):
     """Worker 收到 SIGINT/SIGTERM 信号时执行"""
-    print("⚠️  Worker {} 收到停止信号".format(worker.pid))
+    print(f"⚠️  Worker {worker.pid} 收到停止信号")
 
 def worker_abort(worker):
     """Worker 超时被强制终止时执行"""
-    print("❌ Worker {} 超时被终止".format(worker.pid))
+    print(f"❌ Worker {worker.pid} 超时被终止")

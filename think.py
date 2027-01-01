@@ -432,11 +432,11 @@ class MakeCrudCommand(Command):
                 service_dir, service_name, class_name, model_name, module, table_info
             )
             
-            print(f"\n✅ CRUD 代码生成成功！")
+            print("\n✅ CRUD 代码生成成功！")
             print(f"   Model:      {model_dir / f'{table_name}_model.py'}")
             print(f"   Controller: {controller_dir / f'{table_name.lower()}_controller.py'}")
             print(f"   Service:    {service_dir / f'{table_name.lower()}_service.py'}")
-            print(f"\n💡 下一步: python think.py db-migrate")
+            print("\n💡 下一步: python think.py db-migrate")
             return True
         
         return asyncio.run(generate())
@@ -449,13 +449,11 @@ class MakeCrudCommand(Command):
     def _generate_model(self, model_dir: Path, model_name: str, table_info, class_name: str) -> None:
         """生成 Model 文件"""
         columns_code = []
-        primary_key_col = None
         
         has_datetime_default = False
         
         for col in table_info.columns:
             if col.is_primary:
-                primary_key_col = col.name
                 continue  # 跳过主键（BaseModel 自带 id）
             
             # 构建 SQLAlchemy Column 定义
@@ -726,14 +724,14 @@ class {service_name}(BaseService):
         count_result = await self.db.execute(count_stmt)
         total = count_result.scalar() or 0
         
-        return [{k: v for k, v in item.__dict__.items() if not k.startswith('_') and k != 'id'} for item in items], total
+        return [{{k: v for k, v in item.__dict__.items() if not k.startswith('_') and k != 'id'}} for item in items], total
     
     async def get_detail(self, item_id: int) -> Optional[Dict[str, Any]]:
         """获取{class_name}详情"""
         item = await self.db.get(self.model_class, item_id)
         if not item:
             return None
-        return {k: v for k, v in item.__dict__.items() if not k.startswith('_') and k != 'id'}
+        return {{k: v for k, v in item.__dict__.items() if not k.startswith('_') and k != 'id'}}
     
     async def create(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """创建{class_name}"""
@@ -741,7 +739,7 @@ class {service_name}(BaseService):
         self.db.add(item)
         await self.db.flush()
         await self.db.refresh(item)
-        return {k: v for k, v in item.__dict__.items() if not k.startswith('_') and k != 'id'}
+        return {{k: v for k, v in item.__dict__.items() if not k.startswith('_') and k != 'id'}}
     
     async def update(self, item_id: int, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """更新{class_name}"""
@@ -752,7 +750,7 @@ class {service_name}(BaseService):
             setattr(item, key, value)
         await self.db.flush()
         await self.db.refresh(item)
-        return {k: v for k, v in item.__dict__.items() if not k.startswith('_') and k != 'id'}
+        return {{k: v for k, v in item.__dict__.items() if not k.startswith('_') and k != 'id'}}
     
     async def delete(self, item_id: int) -> bool:
         """删除{class_name}"""

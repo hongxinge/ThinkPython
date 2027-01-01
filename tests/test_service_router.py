@@ -6,7 +6,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 from sqlalchemy import Column, Integer, String
-from sqlalchemy.orm import DeclarativeBase
 
 from core.base_service import BaseService
 from core.database import Base
@@ -79,11 +78,10 @@ class TestBaseServiceCrud:
     async def test_create(self, service):
         """测试创建记录"""
         data = {"name": "new_item", "email": "new@example.com"}
-        created_instance = TestModel(id=1, **data)
         service.db.flush = AsyncMock()
         service.db.refresh = AsyncMock()
         
-        result = await service.create(data)
+        await service.create(data)
         
         service.db.add.assert_called_once()
         service.db.flush.assert_called_once()

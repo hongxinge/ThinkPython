@@ -24,7 +24,6 @@
 
     raise AppException("用户名已存在", code=ErrorCode.USER_EXISTS, status_code=409)
 """
-from typing import Dict
 
 
 class ErrorCode:
@@ -79,7 +78,7 @@ class ErrorCode:
 
 # 错误码 -> 建议的 HTTP 状态码
 # 客户端与服务端共用同一份映射，避免两边对不上
-ERROR_HTTP_STATUS: Dict[int, int] = {
+ERROR_HTTP_STATUS: dict[int, int] = {
     ErrorCode.BAD_REQUEST: 400,
     ErrorCode.UNAUTHORIZED: 401,
     ErrorCode.FORBIDDEN: 403,

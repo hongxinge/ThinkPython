@@ -29,7 +29,7 @@ BaseService 提供了通用的 CRUD（增删改查）操作方法，包括：
         
         # 继承后可以直接使用 self.get_by_id(), self.create() 等方法
 """
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from sqlalchemy.orm import DeclarativeBase
@@ -69,7 +69,7 @@ class BaseService:
             raise AppException("数据库连接未初始化", code=500)
         self.db = db
     
-    async def get_by_id(self, id: int) -> Optional[DeclarativeBase]:
+    async def get_by_id(self, id: int) -> DeclarativeBase | None:
         """根据主键 ID 获取单条记录
         
         Args:
@@ -85,7 +85,7 @@ class BaseService:
         """
         return await self.db.get(self.model_class, id)
     
-    async def get_all(self, page: int = 1, page_size: int = 10) -> Tuple[List[DeclarativeBase], int]:
+    async def get_all(self, page: int = 1, page_size: int = 10) -> tuple[list[DeclarativeBase], int]:
         """获取所有记录（分页）
         
         使用聚合查询优化性能：先用 COUNT(*) 获取总数，再分页查询数据。
@@ -121,7 +121,7 @@ class BaseService:
         
         return items, total
     
-    async def create(self, data: Dict[str, Any]) -> DeclarativeBase:
+    async def create(self, data: dict[str, Any]) -> DeclarativeBase:
         """创建新记录
         
         Args:
@@ -146,7 +146,7 @@ class BaseService:
         await self.db.refresh(instance)
         return instance
     
-    async def update(self, id: int, data: Dict[str, Any]) -> Optional[DeclarativeBase]:
+    async def update(self, id: int, data: dict[str, Any]) -> DeclarativeBase | None:
         """更新指定 ID 的记录
         
         Args:

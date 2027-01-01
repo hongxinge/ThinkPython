@@ -35,7 +35,6 @@ ThinkPython Excel 和文件工具示例控制器
     curl -X POST http://localhost:8000/api/util/file/upload \
       -F "file=@photo.jpg"
 """
-from typing import List, Optional
 from pathlib import Path
 
 from fastapi import UploadFile, File, HTTPException, Query
@@ -59,7 +58,7 @@ class ChunkedInitRequest(BaseModel):
         ..., description="原始文件名，用于取扩展名与回显", min_length=1, max_length=255
     )
     total_size: int = Field(..., gt=0, description="文件总字节数")
-    chunk_size: Optional[int] = Field(
+    chunk_size: int | None = Field(
         None, gt=0, description="分片大小；不传则用服务端推荐值"
     )
     category: str = Field("files", description="文件分类：images/documents/files/videos")
@@ -72,7 +71,7 @@ class ChunkedInitData(BaseModel):
     chunk_size: int = Field(..., description="分片大小（字节）")
     total_chunks: int = Field(..., description="分片总数")
     expires_in: int = Field(..., description="会话有效期（秒）")
-    received: List[int] = Field(default_factory=list, description="已接收的分片序号")
+    received: list[int] = Field(default_factory=list, description="已接收的分片序号")
 
 
 class ChunkedStatusData(BaseModel):
@@ -83,8 +82,8 @@ class ChunkedStatusData(BaseModel):
     total_size: int = Field(..., description="文件总字节数")
     chunk_size: int = Field(..., description="分片大小")
     total_chunks: int = Field(..., description="分片总数")
-    received: List[int] = Field(default_factory=list, description="已接收的分片序号")
-    missing: List[int] = Field(default_factory=list, description="仍缺失的分片序号")
+    received: list[int] = Field(default_factory=list, description="已接收的分片序号")
+    missing: list[int] = Field(default_factory=list, description="仍缺失的分片序号")
     completed: bool = Field(False, description="是否已可合并")
 
 
@@ -93,7 +92,7 @@ class ChunkedChunkData(BaseModel):
 
     upload_id: str = Field(..., description="会话 ID")
     index: int = Field(..., description="本次上传的分片序号")
-    received: List[int] = Field(default_factory=list, description="累计已接收的分片序号")
+    received: list[int] = Field(default_factory=list, description="累计已接收的分片序号")
     received_count: int = Field(..., description="已接收分片数量")
     total_chunks: int = Field(..., description="分片总数")
     completed: bool = Field(..., description="是否所有分片都已到齐")
@@ -125,14 +124,14 @@ class UploadResultItem(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     filename: str = Field(..., description="原始文件名")
-    original_filename: Optional[str] = Field(None, description="服务端保存名")
-    file_path: Optional[str] = Field(None, description="相对路径")
-    absolute_path: Optional[str] = Field(None, description="服务端绝对路径")
-    file_size: Optional[int] = Field(None, description="文件字节数")
-    mime_type: Optional[str] = Field(None, description="MIME 类型")
-    extension: Optional[str] = Field(None, description="扩展名")
-    url: Optional[str] = Field(None, description="访问 URL")
-    error: Optional[str] = Field(None, description="失败原因；成功时为 null")
+    original_filename: str | None = Field(None, description="服务端保存名")
+    file_path: str | None = Field(None, description="相对路径")
+    absolute_path: str | None = Field(None, description="服务端绝对路径")
+    file_size: int | None = Field(None, description="文件字节数")
+    mime_type: str | None = Field(None, description="MIME 类型")
+    extension: str | None = Field(None, description="扩展名")
+    url: str | None = Field(None, description="访问 URL")
+    error: str | None = Field(None, description="失败原因；成功时为 null")
 
 
 class MultiUploadData(BaseModel):
@@ -140,18 +139,18 @@ class MultiUploadData(BaseModel):
     total: int = Field(..., description="提交文件数")
     success: int = Field(..., description="成功数")
     failed: int = Field(..., description="失败数")
-    files: List[UploadResultItem] = Field(default_factory=list, description="逐文件结果")
+    files: list[UploadResultItem] = Field(default_factory=list, description="逐文件结果")
 
 
 class FileInfoData(BaseModel):
     """文件信息（GET /util/file/info）"""
     filename: str = Field(..., description="文件名")
     exists: bool = Field(..., description="文件是否存在")
-    file_size: Optional[int] = Field(None, description="文件字节数")
-    mime_type: Optional[str] = Field(None, description="MIME 类型")
-    extension: Optional[str] = Field(None, description="扩展名")
-    created_at: Optional[str] = Field(None, description="创建时间")
-    updated_at: Optional[str] = Field(None, description="修改时间")
+    file_size: int | None = Field(None, description="文件字节数")
+    mime_type: str | None = Field(None, description="MIME 类型")
+    extension: str | None = Field(None, description="扩展名")
+    created_at: str | None = Field(None, description="创建时间")
+    updated_at: str | None = Field(None, description="修改时间")
 
 
 def _resolve_upload_path(file_path: str) -> Path:
@@ -216,13 +215,13 @@ class UtilController(BaseController):
                     "rows": data,
                 })
             except ValueError as e:
-                raise HTTPException(status_code=400, detail=str(e))
+                raise HTTPException(status_code=400, detail=str(e)) from e
         
         # Excel 导入（带列名映射）
         @self.router.post("/util/excel/import-with-mapping", summary="Excel 导入（列名映射）")
         async def excel_import_with_mapping(
             file: UploadFile = File(...),
-            column_mapping: Optional[str] = Query(
+            column_mapping: str | None = Query(
                 None,
                 description="列名映射 JSON，例如: {'姓名': 'name', '年龄': 'age'}"
             )
@@ -251,9 +250,9 @@ class UtilController(BaseController):
                     "rows": data,
                 })
             except ValueError as e:
-                raise HTTPException(status_code=400, detail=str(e))
+                raise HTTPException(status_code=400, detail=str(e)) from e
             except Exception as e:
-                raise HTTPException(status_code=400, detail=f"列名映射格式错误: {str(e)}")
+                raise HTTPException(status_code=400, detail=f"列名映射格式错误: {str(e)}") from e
         
         # Excel 导出
         @self.router.post("/util/excel/export", summary="Excel 导出")
@@ -339,12 +338,12 @@ class UtilController(BaseController):
                 
                 return self.success(data=result)
             except ValueError as e:
-                raise HTTPException(status_code=400, detail=str(e))
+                raise HTTPException(status_code=400, detail=str(e)) from e
         
         # 多文件上传
         @self.router.post("/util/file/upload-multiple", summary="多文件上传", response_model=ApiResponse[MultiUploadData])
         async def upload_multiple_files(
-            files: List[UploadFile] = File(...),
+            files: list[UploadFile] = File(...),
             category: str = Query("files", description="文件分类")
         ):
             """批量上传多个文件
@@ -520,7 +519,7 @@ class UtilController(BaseController):
                 
                 return FileUtil.create_download_response(full_path)
             except FileNotFoundError as e:
-                raise HTTPException(status_code=404, detail=str(e))
+                raise HTTPException(status_code=404, detail=str(e)) from e
         
         # 文件预览（inline 模式）
         @self.router.get("/util/file/preview", summary="文件在线预览")
@@ -542,7 +541,7 @@ class UtilController(BaseController):
                 
                 return FileUtil.create_download_response(full_path, inline=True)
             except FileNotFoundError as e:
-                raise HTTPException(status_code=404, detail=str(e))
+                raise HTTPException(status_code=404, detail=str(e)) from e
         
         # ==============================
         # 文件管理相关接口
@@ -595,4 +594,4 @@ class UtilController(BaseController):
                 FileUtil.delete_file(full_path)
                 return self.success(message="文件删除成功")
             except Exception as e:
-                raise HTTPException(status_code=500, detail=f"删除失败: {str(e)}")
+                raise HTTPException(status_code=500, detail=f"删除失败: {str(e)}") from e

@@ -24,8 +24,6 @@ ThinkPython 数据库表结构读取器
     
     await inspector.close()
 """
-import asyncio
-from typing import List, Dict, Any, Optional
 from sqlalchemy import inspect, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -56,11 +54,11 @@ class ColumnInfo:
         python_type: str = "str",
         sqlalchemy_type: str = "String",
         nullable: bool = True,
-        default: Optional[str] = None,
-        comment: Optional[str] = None,
+        default: str | None = None,
+        comment: str | None = None,
         is_primary: bool = False,
         is_auto_increment: bool = False,
-        max_length: Optional[int] = None,
+        max_length: int | None = None,
     ):
         self.name = name
         self.type = type.upper()
@@ -89,11 +87,11 @@ class TableInfo:
         primary_keys: 主键字段名列表
     """
     
-    def __init__(self, name: str, comment: Optional[str] = None):
+    def __init__(self, name: str, comment: str | None = None):
         self.name = name
         self.comment = comment
-        self.columns: List[ColumnInfo] = []
-        self.primary_keys: List[str] = []
+        self.columns: list[ColumnInfo] = []
+        self.primary_keys: list[str] = []
     
     def add_column(self, column: ColumnInfo) -> None:
         """添加字段信息"""
@@ -178,7 +176,7 @@ class DatabaseInspector:
         await inspector.close()
     """
     
-    def __init__(self, db_url: Optional[str] = None):
+    def __init__(self, db_url: str | None = None):
         """初始化检测器
         
         Args:
@@ -203,7 +201,7 @@ class DatabaseInspector:
         if self.engine:
             await self.engine.dispose()
     
-    async def get_tables(self) -> List[str]:
+    async def get_tables(self) -> list[str]:
         """获取所有表名
         
         Returns:
@@ -282,7 +280,7 @@ class DatabaseInspector:
         
         return table
     
-    async def _get_table_comment(self, table_name: str) -> Optional[str]:
+    async def _get_table_comment(self, table_name: str) -> str | None:
         """获取表注释（仅 MySQL 支持）
 
         其他方言直接返回 None：注释反射属 CLI 代码生成器的增强能力，
@@ -307,7 +305,7 @@ class DatabaseInspector:
                     return row[0]
         return None
     
-    async def get_column_comments_mysql(self, table_name: str) -> Dict[str, str]:
+    async def get_column_comments_mysql(self, table_name: str) -> dict[str, str]:
         """获取 MySQL 表的字段注释
         
         Args:

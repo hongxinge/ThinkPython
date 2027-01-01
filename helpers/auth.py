@@ -56,9 +56,9 @@ import os
 import jwt
 import hashlib
 from functools import wraps
-from datetime import datetime, timedelta, timezone
-from typing import Optional, Dict, Any
-from fastapi import Header, HTTPException, Depends, Request, status
+from datetime import datetime, timedelta, UTC
+from typing import Any
+from fastapi import Header, HTTPException, status
 from pydantic import BaseModel
 
 # 从配置模块导入认证相关配置
@@ -95,8 +95,8 @@ class CurrentUser(BaseModel):
         payload: Token 的完整载荷数据
     """
     user_id: int
-    username: Optional[str] = None
-    payload: Optional[Dict[str, Any]] = None
+    username: str | None = None
+    payload: dict[str, Any] | None = None
 
 
 class TokenPair(BaseModel):
@@ -128,7 +128,7 @@ def _generate_token_jti(user_id: int, token_type: str) -> str:
     Returns:
         str: Token 唯一标识
     """
-    timestamp = datetime.now(timezone.utc).isoformat()
+    timestamp = datetime.now(UTC).isoformat()
     raw = f"{user_id}:{token_type}:{timestamp}"
     return hashlib.sha256(raw.encode()).hexdigest()[:32]
 
@@ -199,8 +199,8 @@ async def is_token_revoked(token: str) -> bool:
 
 def create_token(
     user_id: int,
-    extra_data: Optional[Dict] = None,
-    token_version: Optional[int] = None,
+    extra_data: dict | None = None,
+    token_version: int | None = None,
 ) -> str:
     """创建 Access Token（访问令牌）
     
@@ -236,7 +236,7 @@ def create_token(
         # 携带额外信息
         token = create_token(user_id=1, extra_data={"role": "admin", "username": "张三"})
     """
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     jti = _generate_token_jti(user_id, "access")
     
     payload = {
@@ -257,8 +257,8 @@ def create_token(
 
 def create_refresh_token(
     user_id: int,
-    extra_data: Optional[Dict] = None,
-    token_version: Optional[int] = None,
+    extra_data: dict | None = None,
+    token_version: int | None = None,
 ) -> str:
     """创建 Refresh Token（刷新令牌）
     
@@ -287,7 +287,7 @@ def create_refresh_token(
     使用示例:
         refresh_token = create_refresh_token(user_id=1)
     """
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     jti = _generate_token_jti(user_id, "refresh")
     
     payload = {
@@ -306,7 +306,7 @@ def create_refresh_token(
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
-async def refresh_access_token(refresh_token: str) -> Dict[str, Any]:
+async def refresh_access_token(refresh_token: str) -> dict[str, Any]:
     """使用 Refresh Token 刷新 Access Token（异步）
     
     验证 Refresh Token 的有效性，如果有效则生成新的 Access Token（和可选的新 Refresh Token）。
@@ -385,7 +385,7 @@ async def refresh_access_token(refresh_token: str) -> Dict[str, Any]:
 
 async def blacklist_token(
     token: str,
-    expire_seconds: Optional[int] = None,
+    expire_seconds: int | None = None,
     force: bool = False,
 ) -> None:
     """将 Token 加入黑名单（用于主动注销，异步）
@@ -424,7 +424,7 @@ async def blacklist_token(
         # 计算黑名单有效期
         if expire_seconds is None:
             if exp:
-                expire_seconds = int(exp - datetime.now(timezone.utc).timestamp())
+                expire_seconds = int(exp - datetime.now(UTC).timestamp())
             else:
                 expire_seconds = JWT_ACCESS_TOKEN_EXPIRE_HOURS * 3600
         
@@ -443,7 +443,7 @@ async def blacklist_token(
 def decode_token_detail(
     token: str,
     verify_exp: bool = True,
-    expected_type: Optional[str] = "access",
+    expected_type: str | None = "access",
 ) -> tuple:
     """解析 Token 并区分失败原因（客户端需要据此决定动作）
 
@@ -490,8 +490,8 @@ def decode_token_detail(
 def decode_token(
     token: str,
     verify_exp: bool = True,
-    expected_type: Optional[str] = "access",
-) -> Optional[Dict[str, Any]]:
+    expected_type: str | None = "access",
+) -> dict[str, Any] | None:
     """解析并验证 JWT Token
     
     验证 Token 的签名、过期时间与类型，返回解析后的 payload 数据。
@@ -519,7 +519,7 @@ def decode_token(
     return payload
 
 
-def get_token_from_header(authorization: Optional[str] = None) -> Optional[str]:
+def get_token_from_header(authorization: str | None = None) -> str | None:
     """从 HTTP Authorization 请求头中提取 Token
     
     标准的 Authorization 头格式为："Bearer <token>"
@@ -639,7 +639,7 @@ def require_permission(*permissions: str, mode: str = "any"):
 
 
 async def require_auth(
-    authorization: Optional[str] = Header(None),
+    authorization: str | None = Header(None),
 ) -> CurrentUser:
     """FastAPI 依赖注入 - 自动验证 JWT Token 并返回当前用户信息
     
@@ -730,7 +730,7 @@ async def require_auth(
 # 向后兼容别名
 # ==============================
 
-def generate_token(user_id: int, username: Optional[str] = None) -> str:
+def generate_token(user_id: int, username: str | None = None) -> str:
     """生成 JWT Token（向后兼容别名）"""
     extra = {}
     if username:

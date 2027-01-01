@@ -17,8 +17,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.8%2B-blue" alt="Python 3.8+">
-  <img src="https://img.shields.io/badge/FastAPI-0.115%2B-green" alt="FastAPI 0.115+">
+  <img src="https://img.shields.io/badge/Python-3.12%2B-blue" alt="Python 3.12+">
+  <img src="https://img.shields.io/badge/FastAPI-0.170%2B-green" alt="FastAPI 0.170+">
   <img src="https://img.shields.io/badge/License-MIT-orange" alt="MIT License">
 </p>
 
@@ -52,6 +52,8 @@
 
 ### 1. 安装
 
+**环境要求**：Python 3.12+（CI 覆盖 3.12 / 3.13 / 3.14 / 3.15）。依赖真源为 `pyproject.toml`，锁定版本见 `uv.lock`。
+
 ```bash
 # GitHub
 git clone https://github.com/hongxinge/ThinkPython.git
@@ -61,7 +63,11 @@ cd ThinkPython
 git clone https://gitee.com/hongxinge/think-python.git
 cd think-python
 
-pip install -r requirements.txt
+# 方式一：uv（推荐，按 uv.lock 精确复现，自动创建 .venv）
+uv sync --extra dev
+
+# 方式二：pip（兼容方式，requirements*.txt 为 pyproject 的导出清单）
+pip install -r requirements-dev.txt
 ```
 
 ### 2. 启动

@@ -9,12 +9,10 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-import core.database as db_module
 from core.database import Base, init_database, close_database, get_db
 
 
-from sqlalchemy import Column, Integer, String, DateTime
-from datetime import datetime
+from sqlalchemy import Column, Integer, String
 
 class TestModelForDB(Base):
     # 告知 pytest 这不是测试类，避免 PytestCollectionWarning

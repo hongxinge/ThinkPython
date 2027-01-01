@@ -44,9 +44,8 @@ except ImportError:
         import aioredis
     except ImportError:
         aioredis = None
-from typing import Any, Optional
+from typing import Any
 from config.cache import CACHE_CONFIG
-from loguru import logger
 
 # 全局缓存客户端实例，初始化后根据配置类型为 Redis 连接或 MemoryCache 实例
 cache_client = None
@@ -132,7 +131,7 @@ class MemoryCache:
         self._max_size = max_size
         self._ttl = ttl
     
-    async def get(self, key: str) -> Optional[Any]:
+    async def get(self, key: str) -> Any | None:
         """获取缓存值
         
         如果 key 存在且未过期，返回值；否则返回 None 并删除过期条目。
@@ -153,7 +152,7 @@ class MemoryCache:
             return item["value"]
         return None
     
-    async def set(self, key: str, value: Any, ex: Optional[int] = None) -> bool:
+    async def set(self, key: str, value: Any, ex: int | None = None) -> bool:
         """设置缓存值
         
         如果缓存已满，先删除最旧的条目再添加新条目。
@@ -295,7 +294,7 @@ async def close_cache():
             break
 
 
-async def get_cache(key: str) -> Optional[Any]:
+async def get_cache(key: str) -> Any | None:
     """获取缓存值
     
     自动添加配置的缓存前缀，并对读取的值进行反序列化处理。
@@ -320,7 +319,7 @@ async def get_cache(key: str) -> Optional[Any]:
     return _deserialize_value(value)
 
 
-async def set_cache(key: str, value: Any, ttl: Optional[int] = None) -> bool:
+async def set_cache(key: str, value: Any, ttl: int | None = None) -> bool:
     """设置缓存值
     
     自动添加配置的缓存前缀，并对值进行序列化处理后存储。

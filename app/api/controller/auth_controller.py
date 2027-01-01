@@ -23,20 +23,16 @@ ThinkPython 认证控制器 - 登录、注册、个人中心
     curl -X GET http://localhost:8000/api/auth/profile \
       -H "Authorization: Bearer <token>"
 """
-from typing import List, Optional
 from pydantic import BaseModel, Field
 
 from fastapi import Depends, Request
 
-from core.base_controller import BaseController
 from core.schema import ApiResponse, EmptyData
 from app.common.controller.base_auth_controller import BaseAuthController
 from helpers.auth import (
-    CurrentUser,
     blacklist_token,
     get_token_from_header,
     refresh_access_token,
-    require_auth,
     skip_auth,
 )
 from config.auth import TOKEN_BLACKLIST_ENABLED
@@ -81,8 +77,8 @@ class RefreshTokenRequest(BaseModel):
 
 class UpdateProfileRequest(BaseModel):
     """修改个人信息请求体"""
-    email: Optional[str] = Field(None, description="邮箱地址")
-    nickname: Optional[str] = Field(None, description="昵称", max_length=50)
+    email: str | None = Field(None, description="邮箱地址")
+    nickname: str | None = Field(None, description="昵称", max_length=50)
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -111,7 +107,7 @@ class LoginData(BaseModel):
 class RefreshData(BaseModel):
     """刷新令牌返回的业务数据"""
     access_token: str = Field(..., description="新的访问令牌")
-    refresh_token: Optional[str] = Field(
+    refresh_token: str | None = Field(
         None, description="新的刷新令牌；开启轮换时必有，旧值随即失效"
     )
     token_type: str = Field(default="bearer", description="令牌类型")
@@ -128,7 +124,7 @@ class LogoutData(BaseModel):
 class PermissionsData(BaseModel):
     """当前用户权限"""
     role: str = Field(..., description="角色标识")
-    permissions: List[str] = Field(default_factory=list, description="该角色拥有的权限清单")
+    permissions: list[str] = Field(default_factory=list, description="该角色拥有的权限清单")
 
 
 class RegisterData(BaseModel):
@@ -142,9 +138,9 @@ class ProfileData(BaseModel):
     user_id: int = Field(..., description="用户 ID")
     username: str = Field(..., description="用户名")
     email: str = Field(..., description="邮箱")
-    nickname: Optional[str] = Field(None, description="昵称")
-    status: Optional[int] = Field(None, description="状态：0 禁用 / 1 启用")
-    created_at: Optional[str] = Field(None, description="创建时间，ISO 8601")
+    nickname: str | None = Field(None, description="昵称")
+    status: int | None = Field(None, description="状态：0 禁用 / 1 启用")
+    created_at: str | None = Field(None, description="创建时间，ISO 8601")
 
 
 class UpdateProfileData(BaseModel):
@@ -152,7 +148,7 @@ class UpdateProfileData(BaseModel):
     user_id: int = Field(..., description="用户 ID")
     username: str = Field(..., description="用户名")
     email: str = Field(..., description="邮箱")
-    nickname: Optional[str] = Field(None, description="昵称")
+    nickname: str | None = Field(None, description="昵称")
 
 
 class AuthController(BaseAuthController):
@@ -372,7 +368,6 @@ class AuthController(BaseAuthController):
             此接口需要登录才能访问，认证中间件自动拦截未登录请求。
             通过 self.get_current_user(request) 获取当前用户信息。
             """
-            from app.common.controller.base_auth_controller import BaseAuthController
             
             # 获取当前登录用户（由中间件自动注入）
             user = self.get_current_user(request)

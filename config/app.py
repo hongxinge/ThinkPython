@@ -13,6 +13,7 @@ ThinkPython 应用配置文件
 """
 import os
 from pathlib import Path
+from typing import Any
 from dotenv import load_dotenv
 
 # 加载项目根目录下的 .env 环境变量文件
@@ -42,7 +43,7 @@ _cors_allow_credentials = "*" not in _cors_origins
 
 # 应用配置字典，集中管理所有配置项
 # 使用 os.getenv() 从环境变量读取，第二个参数为默认值
-APP_CONFIG = {
+APP_CONFIG: dict[str, Any] = {
     # 应用名称，用于日志、API 文档展示等场景
     "name": os.getenv("APP_NAME", "ThinkPython"),
     

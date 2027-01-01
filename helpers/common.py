@@ -17,7 +17,7 @@ import random
 import string
 import time
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 
 def generate_token(length: int = 32) -> str:
@@ -94,7 +94,7 @@ def generate_order_no() -> str:
     return datetime.now().strftime('%Y%m%d%H%M%S') + ''.join(random.choices(string.digits, k=6))
 
 
-def format_time(timestamp: Optional[float] = None, fmt: str = '%Y-%m-%d %H:%M:%S') -> str:
+def format_time(timestamp: float | None = None, fmt: str = '%Y-%m-%d %H:%M:%S') -> str:
     """格式化时间戳为可读字符串
     
     将 Unix 时间戳转换为指定格式的日期时间字符串。
@@ -128,7 +128,7 @@ def current_time() -> datetime:
     return datetime.now()
 
 
-def paginate(items: List[Any], page: int = 1, page_size: int = 10) -> Dict:
+def paginate(items: list[Any], page: int = 1, page_size: int = 10) -> dict:
     """对列表数据进行内存分页
     
     适用于已加载到内存的数据列表的分页处理，
@@ -170,7 +170,7 @@ def paginate(items: List[Any], page: int = 1, page_size: int = 10) -> Dict:
     }
 
 
-def tree_data(items: List[Dict], id_key: str = 'id', parent_key: str = 'parent_id', children_key: str = 'children') -> List[Dict]:
+def tree_data(items: list[dict], id_key: str = 'id', parent_key: str = 'parent_id', children_key: str = 'children') -> list[dict]:
     """将扁平列表数据转换为树形结构
     
     常用于菜单、部门、分类等具有层级关系的数据转换。

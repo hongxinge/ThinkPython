@@ -1,0 +1,156 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "thinkpython"
+version = "1.0.0"
+description = "基于 FastAPI 的客户端 API 服务端开发框架（ThinkPHP 风格）"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "hongxinge", email = "707969716@qq.com" }]
+keywords = ["fastapi", "web", "framework", "api", "async", "thinkphp"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
+]
+
+# 真源：依赖声明只维护在本文件；requirements*.txt 为兼容导出文件。
+# 版本策略：下限锁定为当前实测通过的最新小版本线；上界阻止上游跨大版本（或跨次要版本）破坏框架。
+dependencies = [
+    # Web
+    "fastapi>=0.170.9,<1.0",
+    "starlette>=1.11.2,<2.0",
+    "uvicorn[standard]>=0.58.0,<1.0",
+    # 数据库
+    "sqlalchemy[asyncio]>=2.1.10,<2.2",
+    "aiomysql>=0.3.2,<1.0",
+    "asyncpg>=0.32.0,<1.0",
+    "aiosqlite>=0.22.1,<1.0",
+    "alembic>=1.20.1,<2.0",
+    # 缓存
+    "redis>=8.2.1,<9.0",
+    # 认证
+    "PyJWT>=2.15.1,<3.0",
+    # 校验与配置
+    "pydantic>=2.14.4,<3.0",
+    "pydantic-settings>=2.16.4,<3.0",
+    "python-dotenv>=1.2.5,<2.0",
+    # 日志
+    "loguru>=0.8.0,<1.0",
+    # 办公（Excel 导出）
+    "openpyxl>=3.1.5,<4.0",
+    # 上传
+    "python-multipart>=0.0.37,<1.0",
+]
+
+[project.optional-dependencies]
+# 开发与测试
+dev = [
+    "pytest>=9.2.0,<10.0",
+    "pytest-asyncio>=1.5.0,<2.0",
+    "pytest-cov>=6.0",
+    "httpx>=0.29.0,<1.0",
+    "httpx2>=2.18.0",
+    "ruff>=0.6.0",
+    "mypy>=1.11.0",
+]
+# 生产补充（Linux 裸机部署：Gunicorn + 数据库同步驱动）
+production = [
+    "gunicorn>=23.0.0,<28.0; sys_platform != 'win32'",
+    "psycopg2-binary>=2.9.13,<3.0",
+]
+# PostgreSQL 同步驱动（Windows 本地执行 alembic 迁移时单独安装）
+postgres = [
+    "psycopg2-binary>=2.9.9,<3.0",
+]
+
+[project.scripts]
+thinkpython = "think:main"
+
+[tool.setuptools]
+py-modules = ["main", "think"]
+
+[tool.setuptools.packages.find]
+include = ["config*", "core*", "helpers*", "middleware*", "router*", "utils*", "app*"]
+namespaces = false
+
+# ==============================
+# pytest
+# ==============================
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-ra"
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "regression: 已确认缺陷的回归测试（修复前预期失败）",
+    "security: 安全相关测试",
+    "integration: 集成测试",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning:starlette.*",
+    "ignore::DeprecationWarning:httpx.*",
+    "ignore::PendingDeprecationWarning",
+]
+
+# ==============================
+# ruff（lint，不强制格式化）
+# ==============================
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = [".venv", "alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "W", "B", "UP"]
+ignore = [
+    "E402",  # 框架允许在导入后动态调整 sys.path / 加载 .env
+    "B008",  # FastAPI 依赖注入惯用 Depends()/Query() 作为默认值
+    "W291",  # 行尾空白：交给未来的 ruff format 统一处理，不制造大范围空 diff
+    "W293",  # 空行空白：同上
+    "UP046",  # 保留 Pydantic Generic[T] 写法：FastAPI response_model 与现有文档示例均按该写法
+]
+
+# ==============================
+# mypy（渐进式类型检查）
+# ==============================
+[tool.mypy]
+python_version = "3.12"
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = false
+check_untyped_defs = false
+ignore_missing_imports = true
+no_implicit_optional = true
+exclude = ["^\\.venv/", "^alembic/versions/"]
+
+# ==============================
+# coverage
+# ==============================
+[tool.coverage.run]
+source = ["core", "config", "router", "helpers", "utils", "middleware"]
+omit = ["tests/*", ".venv/*", "alembic/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+# 实测基线 73%，留 3 个百分点余量；新增代码不足时覆盖率报告会失败
+fail_under = 70
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]

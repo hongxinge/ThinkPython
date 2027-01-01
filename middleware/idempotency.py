@@ -25,7 +25,6 @@
 """
 
 import json
-from typing import List, Optional, Tuple
 
 from fastapi import Request
 from fastapi.responses import JSONResponse, Response
@@ -50,7 +49,7 @@ _CACHE_PREFIX = "idem:"
 _MAX_CACHE_BODY_BYTES = 1024 * 1024
 
 
-def _normalize_key(raw: Optional[str]) -> Optional[str]:
+def _normalize_key(raw: str | None) -> str | None:
     """校验并归一化幂等键；非法返回 None（按普通请求处理）"""
     if not raw:
         return None
@@ -119,7 +118,7 @@ async def _load_replay(cache_key: str, scope: dict, receive, send) -> bool:
 async def _store_response(
     cache_key: str,
     status_code: int,
-    headers: List[Tuple[bytes, bytes]],
+    headers: list[tuple[bytes, bytes]],
     body: bytes,
 ) -> None:
     """把成功的 JSON 响应写入缓存；任何失败都只告警"""
@@ -202,8 +201,8 @@ class IdempotencyMiddleware:
 
         # 2. 未命中：透传响应，同时旁路收集 body
         status_code = 0
-        response_headers: List[Tuple[bytes, bytes]] = []
-        chunks: List[bytes] = []
+        response_headers: list[tuple[bytes, bytes]] = []
+        chunks: list[bytes] = []
         too_large = False
 
         async def send_wrapper(message):
@@ -226,7 +225,7 @@ class IdempotencyMiddleware:
             await _store_response(cache_key, status_code, response_headers, b"".join(chunks))
 
 
-async def _read_body(response: Response) -> Optional[bytes]:
+async def _read_body(response: Response) -> bytes | None:
     """读取响应体（函数式版本使用）
 
     Args:

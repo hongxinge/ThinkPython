@@ -6,12 +6,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pytest
 from core.cache import (
     MemoryCache,
-    cache_client,
     init_cache,
     close_cache,
-    get_cache,
-    set_cache,
-    delete_cache,
 )
 
 

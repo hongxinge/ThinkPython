@@ -25,7 +25,6 @@ ThinkPython 应用入口
     # 方式3: 直接运行此文件
     python main.py
 """
-import os
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text

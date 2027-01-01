@@ -18,13 +18,11 @@ API 设计规范：
 - 统一的响应格式：{"code": 200, "message": "success", "data": ...}
 - 错误时使用标准 HTTP 状态码
 """
-from typing import List
 
 from pydantic import BaseModel, Field
 
 from core.base_controller import BaseController
 from core.schema import ApiResponse
-from helpers.response import success_response
 
 
 class ProductItem(BaseModel):
@@ -35,7 +33,7 @@ class ProductItem(BaseModel):
 
 class ProductListData(BaseModel):
     """产品列表数据"""
-    items: List[ProductItem] = Field(default_factory=list, description="当前页产品")
+    items: list[ProductItem] = Field(default_factory=list, description="当前页产品")
     total: int = Field(default=0, description="总记录数")
 
 

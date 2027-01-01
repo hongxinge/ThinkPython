@@ -48,8 +48,7 @@ ThinkPython 需要登录认证的控制器基类
     async def forgot_password():
         pass
 """
-from typing import Any, List, Optional
-from fastapi import Header, HTTPException, status, Request
+from fastapi import HTTPException, status, Request
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from core.base_controller import BaseController
@@ -101,9 +100,9 @@ class BaseAuthController(BaseController):
     
     # 免验证路由白名单（格式: "METHOD /path" 或 "/path"）
     # 例如: ["POST /login", "POST /register", "GET /health"]
-    SKIP_AUTH_ROUTES: List[str] = []
+    SKIP_AUTH_ROUTES: list[str] = []
     
-    def get_current_user(self, request: Request) -> Optional[CurrentUser]:
+    def get_current_user(self, request: Request) -> CurrentUser | None:
         """从请求上下文中获取当前登录用户信息
         
         当启用了全局认证中间件时，用户信息已自动注入到 request.state 中。

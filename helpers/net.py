@@ -13,7 +13,6 @@
     - Nginx / 云负载均衡后：设置 ``TRUST_PROXY=true``，并在代理层覆盖该头
       （Nginx 用 ``proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;``）。
 """
-from typing import Optional
 
 from fastapi import Request
 
@@ -33,7 +32,7 @@ def get_client_ip(request: Request) -> str:
         str: 客户端 IP；无法获取时返回 "unknown"
     """
     if APP_CONFIG.get("trust_proxy"):
-        forwarded: Optional[str] = request.headers.get("X-Forwarded-For")
+        forwarded: str | None = request.headers.get("X-Forwarded-For")
         if forwarded:
             # XFF 形如 "client, proxy1, proxy2"，取第一段为原始客户端
             first = forwarded.split(",")[0].strip()

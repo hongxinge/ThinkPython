@@ -1,0 +1,29 @@
+name: Upstream Canary
+
+# 每周检查上游最新版（忽略 pyproject 中的上界）能否通过全量测试。
+# 目的：在 FastAPI / Starlette / SQLAlchemy / Pydantic 等发布新版本时尽早发现破坏，
+# 而不是等用户升级时才发现。失败不会阻塞任何 PR，只用于提醒维护者。
+
+on:
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+jobs:
+  latest-upstream:
+    name: 最新上游依赖 + 全量测试
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: 安装项目与最新上游
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+          python -m pip install --upgrade --no-deps fastapi starlette sqlalchemy alembic pydantic pydantic-settings uvicorn redis
+      - name: 查看实际版本
+        run: python -m pip list | grep -iE "fastapi|starlette|sqlalchemy|alembic|pydantic|uvicorn|redis"
+      - name: 运行全量测试
+        run: pytest -q

@@ -444,6 +444,42 @@ SQLite 的默认配置不适合并发服务：`foreign_keys` 默认 **OFF**（�
 
 ---
 
+### Wave 12：发行基线升级（2027-01-01）
+
+**决策**：框架 Python 基线从名义上的 3.8+ 提升为 **3.12+**，并以 `pyproject.toml`（PEP 621）作为依赖唯一真源。
+
+- **成因**：FastAPI 0.170 / Starlette 1.11 / SQLAlchemy 2.1 / Pydantic Settings 2.16 等最新版本已硬性要求 Python >= 3.11；Python 3.10 已于 2026-10-01 EOL，3.11 将于 2027-10-31 EOL；原 requirements 全为无上界 `>=`，无法阻止上游破坏性变化。
+- **落地**：
+  - 新增 `pyproject.toml`：`requires-python = ">=3.12"`，核心依赖统一"实测下限 + 上界"（fastapi<1.0 / starlette<2.0 / sqlalchemy<2.2 / pydantic<3.0 / alembic<2.0 / uvicorn<1.0 / redis<9.0）；`dev` / `production` / `postgres` 三组 extras；`thinkpython` 控制台入口；
+  - 新增 `uv.lock`；`requirements*.txt` 降为「兼容导出文件」，头部注明真源；
+  - 依赖升级到实测最新（fastapi 0.170.9、starlette 1.11.2、sqlalchemy 2.1.10、pydantic 2.14.4、alembic 1.20.1、uvicorn 0.58.0、redis 8.2.1、pytest 9.2.0 等），全量测试 370 passed 无回归；
+  - pytest 配置迁入 pyproject（删除 `pytest.ini`，避免其遮蔽 pyproject 中配置）；dev 依赖加入 `httpx2`，消除 Starlette TestClient 弃用 httpx 的告警；
+  - README 徽章、部署文档、入门文档同步 Python 3.12+ 与 `uv sync --extra dev` / pip 双安装方式；
+  - 修复 `think.py` make-crud Service 模板的 f-string 未转义缺陷（生成时会抛 `NameError: name 'k'`）。
+- **验证**：`uv build` 产出 wheel/sdist 且 wheel 仅含预期顶层包（无 tests/.env/data）；临时环境 `pip install` wheel 后 `thinkpython --help` 可用；editable 安装元数据正确。
+- **回退**：`pyproject.toml` 与 requirements 均为声明性文件，回退到旧 requirements 即可恢复旧环境；无运行时逻辑变更。
+
+---
+
+### Wave 13：代码质量门禁（2027-01-01）
+
+- **ruff**：`ruff check .` 零告警；一次性清理 UP006/UP045/F401/B904/B905/F841 等 400+ 处（均为安全机械化改写，测试全绿）；忽略 `W291/W293`（空白，留待强制格式化）与 `UP046`（保留 Pydantic `Generic[T]` 写法）。
+- **mypy 渐进**：配置 `core/`、`config/` 检查；`APP_CONFIG` 标注为 `dict[str, Any]` 使基线 61 → 43 errors；**暂不阻断 CI**（`mypy core config || true`），作为后续波次逐步清零的基线。
+- **coverage**：`pytest --cov` 接入，实测总量 73%，`fail_under = 70` 作为回归底线。
+- **CI**：新增 `.github/workflows/ci.yml` —— ruff、pytest×覆盖率（Ubuntu + Windows × Python 3.12–3.15）、production extras 安装验证。
+- **回归测试**：`tests/test_wave12.py`（9 项）锁定 pyproject 基线、依赖上下界、pytest 配置位置、README 徽章、uv.lock 与 make-crud 模板可编译。
+
+---
+
+### Wave 14：上游兼容护栏（2027-01-01）
+
+- 新增 `router/compat.py`，将访问 FastAPI 内部路由结构（`_IncludedRouter.original_router` / `include_context.prefix`）的逻辑集中到一个适配层；`router/__init__.py` 以显式 re-export 保持 `from router import iter_flat_routes` 兼容。
+- 新增 `tests/test_wave14.py`：以 `app.openapi()["paths"]` 公开契约为锚校验展平结果、多层 prefix 累积、旧版扁平路由兼容，并内置「内部结构哨兵」测试——上游一旦改变结构即失败并提示更新适配层。
+- 新增 `.github/workflows/upstream-canary.yml`：每周一自动安装忽略上界的最新上游依赖跑全量测试，提前发现破坏，不阻塞 PR。
+- **回退**：`router/compat.py` 为纯函数封装，回退只需恢复 `router/__init__.py` 内的原函数。
+
+---
+
 ## 9. 变更纪律
 
 1. **破坏性变更**必须：升次版本号、写 CHANGELOG、提供兼容开关、在本文档记录回退方式。

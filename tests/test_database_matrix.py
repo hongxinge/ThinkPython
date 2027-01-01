@@ -4,7 +4,7 @@
 - 默认测试**不依赖任何外部数据库**，离线即可跑完（方言 DDL 编译 + URL 解析）；
 - 真实连接测试由环境变量 ``TP_TEST_DATABASE_URL`` 显式启用，未提供则跳过，
   不引入 Docker / 容器编排，符合项目的裸机部署约定；
-- 集成测试只做连通性与 ``SELECT 1``，不建表不写数据，避免污染外部库。
+- 集成测试使用独立表 ``tp_itest_items``，测前清理残留、测后删除，不污染外部库。
 """
 import os
 
@@ -99,8 +99,15 @@ def test_user_table_ddl_compiles_on_all_dialects(dialect_cls):
 
 
 # ==================================================================
-# 三、P2：可选真实连接集成测试（显式启用，不做 DDL）
+# 三、P2：可选真实连接集成测试（显式启用，自建自清理）
 # ==================================================================
+
+def _external_test_url() -> str:
+    url = os.getenv("TP_TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("未设置 TP_TEST_DATABASE_URL，跳过真实数据库连接测试")
+    return url
+
 
 @pytest.mark.integration
 def test_external_database_connection():
@@ -110,9 +117,7 @@ def test_external_database_connection():
         TP_TEST_DATABASE_URL=mysql+aiomysql://user:pwd@127.0.0.1:3306/demo \\
             pytest tests/test_database_matrix.py -m integration
     """
-    url = os.getenv("TP_TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("未设置 TP_TEST_DATABASE_URL，跳过真实数据库连接测试")
+    url = _external_test_url()
 
     import asyncio
 
@@ -134,6 +139,105 @@ def test_external_database_connection():
             assert conn.execute(text("SELECT 1")).scalar() == 1
     finally:
         sync_engine.dispose()
+
+
+@pytest.mark.integration
+def test_external_database_crud_and_reflection():
+    """真实库上的完整验证：DDL + CRUD + 元数据反射（make-crud 依赖链路）
+
+    使用独立的 ``tp_itest_items`` 表，测前清理残留、测后删除，不污染外部库。
+    通过后即可视为该方言从「代码链路已通」升级为「实机验证通过」。
+    """
+    url = _external_test_url()
+
+    import asyncio
+    from datetime import datetime
+
+    from sqlalchemy import (
+        Column,
+        DateTime,
+        Integer,
+        MetaData,
+        String,
+        Table,
+        delete,
+        func,
+        insert,
+        select,
+        update,
+    )
+    from sqlalchemy.ext.asyncio import create_async_engine
+
+    from core.inspector import DatabaseInspector
+
+    metadata = MetaData()
+    it_table = Table(
+        "tp_itest_items",
+        metadata,
+        Column("id", Integer, primary_key=True, autoincrement=True),
+        Column("name", String(50), nullable=False),
+        Column("score", Integer, nullable=True),
+        Column("created_at", DateTime, nullable=True),
+    )
+
+    async def run():
+        engine = create_async_engine(url, pool_pre_ping=True)
+        try:
+            # DDL：清理上次残留后建表
+            async with engine.begin() as conn:
+                await conn.run_sync(metadata.drop_all)
+                await conn.run_sync(metadata.create_all)
+
+            # CRUD：插入 / 查询 / 更新 / 删除
+            async with engine.begin() as conn:
+                await conn.execute(
+                    insert(it_table).values(name="think", score=95, created_at=datetime.now())
+                )
+            async with engine.connect() as conn:
+                rows = (await conn.execute(select(it_table))).fetchall()
+                assert len(rows) == 1
+                assert rows[0].name == "think" and rows[0].score == 95
+            async with engine.begin() as conn:
+                await conn.execute(
+                    update(it_table).where(it_table.c.name == "think").values(score=100)
+                )
+            async with engine.connect() as conn:
+                score = (
+                    await conn.execute(select(it_table.c.score).where(it_table.c.name == "think"))
+                ).scalar()
+                assert score == 100
+            async with engine.begin() as conn:
+                await conn.execute(delete(it_table))
+                remaining = (
+                    await conn.execute(select(func.count()).select_from(it_table))
+                ).scalar()
+                assert remaining == 0
+        finally:
+            await engine.dispose()
+
+        # 反射链路：core/inspector.py（CLI make-crud 的数据来源）
+        inspector = DatabaseInspector(db_url=url)
+        try:
+            await inspector.connect()
+            tables = await inspector.get_tables()
+            assert "tp_itest_items" in tables
+            info = await inspector.get_table_info("tp_itest_items")
+            assert {"id", "name", "score", "created_at"} <= {c.name for c in info.columns}
+            assert info.primary_keys, "主键反射失败"
+            # 表注释反射仅 MySQL 支持，其他方言应优雅降级为 None 而非崩溃
+            assert info.comment is None
+        finally:
+            await inspector.close()
+
+        # 清理：删除测试表
+        cleanup = create_async_engine(url, pool_pre_ping=True)
+        try:
+            async with cleanup.begin() as conn:
+                await conn.run_sync(metadata.drop_all)
+        finally:
+            await cleanup.dispose()
+
+    asyncio.run(run())
 
 
 # ==================================================================

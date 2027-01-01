@@ -25,7 +25,7 @@ ThinkPython 数据库表结构读取器
     await inspector.close()
 """
 from sqlalchemy import inspect, text
-from sqlalchemy.engine import Inspector
+from sqlalchemy.engine import Engine, Inspector
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from config.database import dialect_of
@@ -185,22 +185,34 @@ class DatabaseInspector:
         """
         self.db_url: str | None = db_url
         self.engine: AsyncEngine | None = None
+        self._sync_engine: Engine | None = None
         self._inspector: Inspector | None = None
-    
+
     async def connect(self) -> None:
         """连接数据库并初始化检测器"""
         if self.db_url is None:
             from config.database import get_database_url
             self.db_url = get_database_url()
-        
+
+        # 反射必须走独立同步引擎：AsyncEngine.sync_engine 的连接池要求
+        # greenlet 上下文，在反射方法里直接同步调用会抛 MissingGreenlet
+        #（实机 PostgreSQL 验证时发现）。get_sync_database_url 会把异步
+        # 驱动替换为对应的同步驱动（aiosqlite→sqlite、aiomysql→pymysql、
+        # asyncpg→psycopg2）。
+        from config.database import get_sync_database_url
+
+        from sqlalchemy import create_engine as create_sync_engine
+
         self.engine = create_async_engine(self.db_url, echo=False)
-        sync_engine = self.engine.sync_engine
-        self._inspector = inspect(sync_engine)
-    
+        self._sync_engine = create_sync_engine(get_sync_database_url(self.db_url), echo=False)
+        self._inspector = inspect(self._sync_engine)
+
     async def close(self) -> None:
         """关闭数据库连接"""
         if self.engine:
             await self.engine.dispose()
+        if self._sync_engine:
+            self._sync_engine.dispose()
     
     async def get_tables(self) -> list[str]:
         """获取所有表名

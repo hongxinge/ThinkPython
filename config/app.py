@@ -48,7 +48,7 @@ APP_CONFIG: dict[str, Any] = {
     "name": os.getenv("APP_NAME", "ThinkPython"),
     
     # 应用版本号，遵循语义化版本规范
-    "version": os.getenv("APP_VERSION", "2.0.0"),
+    "version": os.getenv("APP_VERSION", "2.1.0"),
     
     # 调试模式开关
     # 开启后会显示详细的错误堆栈、启用 API 文档（/docs 和 /redoc）、开启热重载等
@@ -94,6 +94,12 @@ APP_CONFIG: dict[str, Any] = {
     # 可观测性指标（Prometheus 文本格式，暴露 GET /metrics；默认关闭）
     # 指标按路由模板聚合（避免高基数），含请求量/延迟直方图/在途请求/限流命中/慢 SQL
     "metrics_enabled": os.getenv("METRICS_ENABLED", "false").lower() == "true",
+
+    # 链路追踪（可选，需安装 observability extra；默认关闭）
+    # span 按路由模板命名避免高基数；导出端点用标准环境变量
+    # OTEL_EXPORTER_OTLP_ENDPOINT（未设置时走 Console 导出器）
+    "tracing_enabled": os.getenv("TRACE_ENABLED", "false").lower() == "true",
+    "tracing_sample_ratio": float(os.getenv("TRACE_SAMPLE_RATIO", "1.0")),
     
     # 应用时区，用于时间格式化和日志时间戳
     "timezone": os.getenv("TIMEZONE", "Asia/Shanghai"),

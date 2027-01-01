@@ -92,7 +92,7 @@ METRICS_ENABLED=true
 
 ## 6. 已知限制
 
-- mypy 目前为基线报告（43 errors，主要来自动态配置与 SQLAlchemy 动态属性），尚未纳入阻断门禁；
-- API 版本化仅支持路径段方式（`/v{n}`），不支持 Header / 媒体类型协商；OpenAPI 同时列出所有版本路径；
-- 指标为进程内统计（多 worker 各自计数），不含 trace / OpenTelemetry 导出；
+- ~~mypy 目前为基线报告（43 errors）~~ **已在 2.1.0 清零并升为 CI 阻断门禁**（Wave 18）；
+- API 版本化仅支持路径段方式（`/v{n}`），不支持 Header / 媒体类型协商；OpenAPI 同时列出所有版本路径（Header 协商经 D0 判据评估后暂不实现，见 ADR Wave 19）；
+- ~~指标为进程内统计，不含 trace / OpenTelemetry 导出~~ **trace 已在 2.1.0 以可选 extra 补齐**（`pip install 'thinkpython[observability]'`，默认关闭）；指标仍为进程内统计（多 worker 各自计数）；
 - SQL Server 仍未实机验证，驱动保持可选安装。

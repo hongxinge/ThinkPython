@@ -100,6 +100,9 @@ async def lifespan(app: FastAPI):
     yield  # 应用在此处运行，处理 HTTP 请求
     
     # ===== 关闭时执行 =====
+    from core.tracing import shutdown_tracing
+
+    shutdown_tracing()  # flush 并释放追踪 provider（未开启时为幂等空操作）
     await close_database()  # 释放数据库连接池
     await close_cache()  # 关闭缓存连接
     logger.info("👋 应用已关闭")
@@ -177,6 +180,18 @@ def create_app() -> FastAPI:
         from core.metrics import MetricsMiddleware
 
         app.add_middleware(MetricsMiddleware)
+
+    # 链路追踪（可选）：需安装 observability extra，默认关闭
+    if APP_CONFIG.get("tracing_enabled"):
+        from core.tracing import TraceMiddleware, init_tracing
+
+        if init_tracing():
+            app.add_middleware(TraceMiddleware)
+        else:
+            logger.warning(
+                "TRACE_ENABLED=true 但未安装 opentelemetry-sdk，已跳过追踪"
+                "（安装：pip install 'thinkpython[observability]'）"
+            )
     
     # ===== 注册异常处理器 =====
     # 处理自定义应用异常（AppException 及其子类）

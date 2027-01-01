@@ -9,7 +9,7 @@ ThinkPython 通过 `.env` 切换数据库方言。下表是 **2026-11-11 代码�
 |---|---|---|---|---|---|
 | SQLite | **一等**：默认形态，单机生产可用 | `aiosqlite` | 标准库 `pysqlite` | ✅ | 框架已开启 WAL / `synchronous=NORMAL` / 外键 / `busy_timeout`（`core/database.py`）；单写者模型 |
 | MySQL 8 | **一等**：推荐生产库 | `aiomysql` | `pymysql`（aiomysql 传递依赖） | ✅ | `utf8mb4`；用 `deploy/mysql-init.sql` 初始化字符集与账号 |
-| PostgreSQL | **二等**：代码链路已打通，缺实机验证 | `asyncpg` | `psycopg2` | 异步 ✅（`requirements.txt`）/ 同步 ✅（`requirements-prod.txt`） | 生产安装 `requirements-prod.txt` 即可；默认端口已随 `DB_TYPE` 推导为 5432；仍缺真实连接集成测试与初始化脚本 |
+| PostgreSQL | **一等**：实机验证通过（2027-01-01，PostgreSQL 18.6） | `asyncpg` | `psycopg2` | 异步 ✅（`requirements.txt`）/ 同步 ✅（`requirements-prod.txt`） | 生产安装 `requirements-prod.txt` 即可；默认端口已随 `DB_TYPE` 推导为 5432；DDL/CRUD/反射集成测试真实跑通 |
 | SQL Server | **三等**：条件支持，未实机验证 | `aioodbc` | `pyodbc` | **均未装** | 需系统安装 ODBC Driver 17/18；Linux 额外装微软驱动；`requirements.txt` 中仍是注释 |
 | MariaDB | 未正式支持 | — | `mariadb+pymysql`（仅有映射） | — | `DB_TYPE` 不识别 `mariadb`；只能用 `DATABASE_URL`，且无实测 |
 
@@ -40,9 +40,17 @@ ThinkPython 通过 `.env` 切换数据库方言。下表是 **2026-11-11 代码�
 默认测试不连接任何外部库。若在已安装 MySQL / PostgreSQL 的机器上要做真实连接验证：
 
 ```bash
+# MySQL
 TP_TEST_DATABASE_URL=mysql+aiomysql://user:pwd@127.0.0.1:3306/demo \
     .venv/Scripts/python.exe -m pytest tests/test_database_matrix.py -m integration
+# PostgreSQL
+TP_TEST_DATABASE_URL=postgresql+asyncpg://user:pwd@127.0.0.1:5432/demo \
+    .venv/Scripts/python.exe -m pytest tests/test_database_matrix.py -m integration
 ```
+
+集成测试包含两项：异步/同步双链路连通性（`SELECT 1`），以及在独立表
+``tp_itest_items`` 上做完整 DDL + CRUD + 元数据反射（``core/inspector.py``，
+CLI make-crud 的数据来源）。测试表测前清理残留、测后删除，不污染外部库。
 
 集成测试同时验证「异步应用链路」与「同步迁移链路」的 `SELECT 1`，
 **不建表、不写数据**，不会污染目标库；未设置该环境变量时自动跳过。

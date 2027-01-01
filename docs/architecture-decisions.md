@@ -532,6 +532,33 @@ SQLite 的默认配置不适合并发服务：`foreign_keys` 默认 **OFF**（�
 
 ---
 
+### Wave 19：遗留项收尾——PostgreSQL 一等化、可选 OTel、版本协商决策（2027-01-01）
+
+**1. PostgreSQL 实机验证通过，升为一等数据库**
+
+- 集成测试从「仅 SELECT 1」扩展为真实库 DDL + CRUD + 元数据反射（独立表 `tp_itest_items`，自建自清理）；
+- **发现并修复真实缺陷**：`core/inspector.py` 借 `AsyncEngine.sync_engine` 做反射，其连接池要求 greenlet 上下文，真实 PostgreSQL / MySQL 上抛 `MissingGreenlet`——SQLite 从未暴露，属「从未实机验证」的直接后果。修复为反射走独立同步引擎（`get_sync_database_url` 自动替换驱动）；
+- 实测环境：PostgreSQL 18.6（ServBay 本机），MySQL 实机回归同步通过；`docs/database.md` 支持矩阵 PostgreSQL 升为一等。
+
+**2. 可选 OpenTelemetry 链路追踪（`core/tracing.py` + `observability` extra）**
+
+- 取舍：只引入 `opentelemetry-sdk` + OTLP/HTTP 导出器，**不用** `opentelemetry-instrumentation-fastapi` 全家桶（传递依赖过重，违背简单易用）；
+- 默认 `TRACE_ENABLED=false`：零依赖、零开销，与 2.0 行为完全一致；
+- span 按路由模板命名（防高基数），携带 `thinkpython.request_id` 与日志/错误响应/慢 SQL 串联；基础设施端点无 span；4xx/异常标记 ERROR；
+- 导出遵循标准 `OTEL_EXPORTER_OTLP_ENDPOINT`（未设置走 Console），采样 `TRACE_SAMPLE_RATIO`；
+- 测试策略：OTel 全局 provider 只能设置一次，测试用局部 provider + monkeypatch 注入 tracer，完全隔离。
+
+**3. Header / 媒体类型版本协商：暂不实现（决策，非搁置）**
+
+- D0 判据评估：调用方收益不成立——路径段版本化（Wave 15）已覆盖主流客户端场景，未发现「客户端无法升级 URL」的真实约束；
+- 成本侧：契约复杂度上升（需定义版本协商失败的 406 语义）、OpenAPI 无法按 Header 切换预览、日志与网关排障成本增加；
+- **复评条件**：出现真实客户端无法变更 URL 的部署形态（如网关固定上游路径），或目标客户端生态明确以 Header 为版本契约主流时再评。
+
+**影响面**：trace 默认关闭无契约影响；inspector 修复仅影响 CLI make-crud 链路（此前在真实库上必然崩溃）；PostgreSQL 等级上调无代码变更。
+**回退**：trace 关闭开关即可；inspector 修复为缺陷修复不回退；文档回退恢复单文件。
+
+---
+
 ## 9. 变更纪律
 
 1. **破坏性变更**必须：升次版本号、写 CHANGELOG、提供兼容开关、在本文档记录回退方式。

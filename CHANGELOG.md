@@ -2,6 +2,34 @@
 
 本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.1.0] - 2027-01-01
+
+遗留项收尾与实机验证：PostgreSQL 升为一等、可选 OpenTelemetry 链路追踪、mypy 阻断门禁。
+
+### 新增
+
+- **可选 OpenTelemetry 链路追踪**（`core/tracing.py`）：
+  - 新增 `observability` extra（`opentelemetry-sdk` + OTLP/HTTP 导出器），默认不安装；
+  - `TRACE_ENABLED=true` 开启后每个请求产生一个 span，按路由模板命名防高基数；基础设施端点（`/metrics`、`/health`、`/docs` 等）不产生 span；
+  - span 属性携带 `thinkpython.request_id`，与日志、错误响应、慢 SQL 日志互相印证；
+  - 导出端点遵循标准环境变量 `OTEL_EXPORTER_OTLP_ENDPOINT`（未设置时输出到控制台）；采样比例 `TRACE_SAMPLE_RATIO`（默认 1.0）；
+  - 默认关闭时零依赖、零开销。
+- 新增配置项：`TRACE_ENABLED`、`TRACE_SAMPLE_RATIO`。
+
+### 修复
+
+- `core/inspector.py`：表结构反射改用独立同步引擎。原实现借 `AsyncEngine.sync_engine` 做反射，其连接池要求 greenlet 上下文，在真实 PostgreSQL / MySQL 上会抛 `MissingGreenlet`（SQLite 未暴露此问题）。该缺陷由 PostgreSQL 实机集成测试发现，已加回归用例覆盖。
+
+### 变更
+
+- **PostgreSQL 升为一等数据库**：实机验证（PostgreSQL 18.6）通过 DDL + CRUD + 元数据反射 + 异步/同步双链路；MySQL 实机回归同步通过。
+- 集成测试扩展：`tests/test_database_matrix.py` 新增真实库 DDL/CRUD/反射用例（独立表 `tp_itest_items`，自建自清理，不污染外部库）。
+- mypy `core` + `config` 45 errors 清零并升为 CI 阻断门禁（Wave 18，详见 ADR）。
+
+### 决策
+
+- Header / 媒体类型版本协商经 D0 判据评估后**暂不实现**：路径段版本化已覆盖主流客户端场景，Header 协商的契约复杂度（406 语义、OpenAPI 表达受限、排障成本）超过收益。复评条件见 ADR Wave 19。
+
 ## [2.0.0] - 2027-01-01
 
 框架代际升级：发行基线现代化、质量门禁、以及面向客户端 API 的两项平台能力（API 版本化、可观测性指标）。

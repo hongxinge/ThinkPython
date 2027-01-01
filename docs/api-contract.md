@@ -16,7 +16,7 @@ ThinkPython 是**为客户端提供 JSON API 的后端框架**，不是服务端
 | 状态码表达传输语义 | 4xx/5xx 是真实 HTTP 状态码，业务语义由 `body.code` 表达 |
 | 错误可枚举 | 每个失败场景有稳定业务码，客户端不解析中文文案 |
 | 请求可追踪 | 每次请求有 `X-Request-ID`，贯穿日志与错误响应体 |
-| 版本可并行 | `ROUTE_PREFIX` 支持 `/api/v1` 这类前缀，新旧版本可同时在线 |
+| 版本可并行 | `ROUTE_PREFIX` 可加全局前缀；框架 API 版本化（`@api_version`）支持同一接口的多个版本路径并存 |
 
 ---
 
@@ -505,8 +505,11 @@ async function request(path, options = {}, retried = false) {
 
 ## 10. 版本演进
 
-- 服务端通过 `ROUTE_PREFIX` 提供版本前缀，如 `/api/v1`；
-- 破坏性变更必须升前缀，旧前缀至少保留一个次要版本周期；
+- 服务端提供两种版本前缀方式：
+  - `ROUTE_PREFIX`：全局前缀（如 `/api/v1`），适合整套 API 一起升级；
+  - `API_VERSIONING_ENABLED=true` + 控制器 `@api_version("1", "2")`：路由级版本化，同一接口的 v1 / v2 并行（推荐）。
+- 版本化响应带 `API-Version` 头；被弃用的版本带 `Deprecation: true`、`Sunset`、`Link` 头，客户端应监听并安排迁移；
+- 破坏性变更必须升版本前缀，旧版本至少保留一个次要版本周期；
 - 新增字段不影响旧客户端；删除字段需先标记 deprecated 并保留一个版本；
 - 错误码只增不改（见第 5 节兼容承诺）。
 

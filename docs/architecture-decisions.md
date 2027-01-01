@@ -480,6 +480,21 @@ SQLite 的默认配置不适合并发服务：`foreign_keys` 默认 **OFF**（�
 
 ---
 
+### Wave 15：API 版本化（2027-01-01）
+
+**决策**：新增**路由级 API 版本化**（路径段 + 弃用信号），对标 Spring Framework 7 内置 API Versioning，服务于 D0「面向客户端 API」的核心场景。
+
+- **新增 `core/versioning.py`**：
+  - `@api_version("1", "2", deprecated=..., sunset=..., link=...)` 装饰器（必须写在路由装饰器内层，先于注册执行）；
+  - `VersionedRouter(APIRouter)`：开启 `API_VERSIONING_ENABLED` 时按版本注册 `/v{n}{path}`；未标注路由归入 `API_DEFAULT_VERSION`；关闭时与原 `APIRouter` 行为完全一致；
+  - `VersionedRoute(APIRoute)`：响应自动注入 `API-Version`；弃用版本追加 `Deprecation: true`、`Sunset`、`Link: <url>; rel="deprecation"`，OpenAPI operation 标记 `deprecated: true`。
+- **接线**：`config/app.py` 新增 `api_versioning` / `api_default_version`；`BaseController.router` 改用 `VersionedRouter`（APIRouter 子类，默认关闭下零行为变化）；`.env.example` 同步。
+- **兼容性**：默认 `API_VERSIONING_ENABLED=false`，现有 1.x 路径全部不变；开启后多模块 `/api` + `@api_version("1")` → `/api/v1/...`。
+- **验证**：`tests/test_wave15.py` 5 项（关闭保持原路径、多版本并存与未标注默认版本、弃用头与 OpenAPI deprecated、BaseController 集成、空版本报错）。
+- **回退**：删除装饰器用法并关闭开关即可；无数据迁移。
+
+---
+
 ## 9. 变更纪律
 
 1. **破坏性变更**必须：升次版本号、写 CHANGELOG、提供兼容开关、在本文档记录回退方式。

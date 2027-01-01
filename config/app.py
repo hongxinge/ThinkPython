@@ -83,6 +83,13 @@ APP_CONFIG: dict[str, Any] = {
     
     # 路由前缀：多模块模式下 URL 的统一前缀
     "route_prefix": os.getenv("ROUTE_PREFIX", ""),
+
+    # API 版本化（见 core/versioning.py）：
+    # False - 关闭（默认）：@api_version 装饰器不生效，路由保持原路径
+    # True  - 开启：按 @api_version 声明的版本注册为 /v{n}/...；未标注路由归入 api_default_version
+    "api_versioning": os.getenv("API_VERSIONING_ENABLED", "false").lower() == "true",
+    # 默认版本号：开启版本化后，未标注 @api_version 的路由归属的版本
+    "api_default_version": os.getenv("API_DEFAULT_VERSION", "1").strip() or "1",
     
     # 应用时区，用于时间格式化和日志时间戳
     "timezone": os.getenv("TIMEZONE", "Asia/Shanghai"),

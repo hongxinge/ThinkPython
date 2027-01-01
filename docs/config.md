@@ -81,6 +81,8 @@ python think.py make-client          # 生成 TypeScript 客户端
 | `ENABLED_MODULES` | 启用模块列表（仅 multi 生效） | 逗号分隔或 `*` 自动发现 | `*` |
 | `DEFAULT_MODULE` | 默认模块 | 模块名 | `api` |
 | `ROUTE_PREFIX` | 全局路由前缀 | 字符串 | 空 |
+| `API_VERSIONING_ENABLED` | 开启路由级 API 版本化（见下文） | `true` / `false` | `false` |
+| `API_DEFAULT_VERSION` | 开启版本化后未标注路由的默认版本号 | 字符串 | `1` |
 
 `ROUTE_PREFIX` 会加在**所有业务路由**之前，实现版本化命名空间：
 
@@ -90,6 +92,38 @@ ROUTE_PREFIX=/api/v1
 
 此时 `/api/auth/login` 变为 `/api/v1/api/auth/login`。`/health`、`/docs` 等
 应用级路由不受影响。
+
+### API 版本化（路由级，推荐）
+
+`ROUTE_PREFIX` 是全局前缀，无法让同一接口的 v1 / v2 并存。框架提供路由级版本化：
+
+```env
+API_VERSIONING_ENABLED=true
+API_DEFAULT_VERSION=1
+```
+
+```python
+from core.versioning import api_version
+
+class UserController(BaseController):
+    def _setup_routes(self):
+        @self.router.get("/users")
+        @api_version("1", "2")          # 同一实现同时挂 v1 / v2
+        async def list_users(): ...
+
+        @self.router.get("/users")
+        @api_version("1", deprecated=True, sunset="2027-06-30",
+                     link="https://your-docs/migrate-v2")
+        async def list_users_legacy(): ...
+```
+
+- 路径规则：在控制器路由前加 `/v{版本}`，多模块模式下即 `/api/v1/users`、`/api/v2/users`；
+  单模块模式下为 `/v1/users`；再叠加 `ROUTE_PREFIX` 即可得 `/api/v1/...` 中包含版本号的路径（不建议与全局前缀混用同一版本层）。
+- 所有版本化响应带 `API-Version: {版本}` 头，客户端可断言命中的版本。
+- 弃用版本额外返回 `Deprecation: true`，配置了 `sunset` / `link` 时同时返回
+  `Sunset` 与 `Link: <url>; rel="deprecation"`；OpenAPI 中该 operation 标记 `deprecated: true`。
+- 关闭（默认）时 `@api_version` 装饰器不生效，路由保持原路径，1.x 行为不变。
+- 装饰器必须紧贴函数、写在 `@self.router.xxx` 内层（先由 `@api_version` 打标记，再注册路由）。
 
 ### 单模块模式
 

@@ -34,6 +34,7 @@ from typing import Any
 from config.app import APP_CONFIG
 from core.error_codes import http_status_of
 from core.exception import error_payload
+from core.versioning import VersionedRouter
 
 
 class BaseController:
@@ -63,7 +64,8 @@ class BaseController:
     
     def __init__(self):
         """初始化控制器，创建 APIRouter 实例"""
-        self.router = APIRouter()
+        # VersionedRouter 是 APIRouter 子类：未开启版本化时行为完全一致
+        self.router = VersionedRouter()
     
     def success(self, data: Any = None, message: str = "success", code: int = 200) -> dict:
         """返回成功响应

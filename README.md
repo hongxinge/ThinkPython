@@ -108,7 +108,7 @@ ThinkPython 是**为客户端 App / 小程序 / 前端提供 JSON API** 的后�
 | 🔄 **单/多模块切换** | 配置自由切换，小项目用单模块，大项目用多模块 |
 | 🗄️ **多数据库支持** | MySQL / PostgreSQL / SQLite / MSSQL 一键配置 |
 | 💾 **多缓存支持** | Redis（生产）/ Memory（开发）零侵入切换 |
-| 🛣️ **自动路由注册** | 控制器自动发现，无需手动注册；支持 `/api/v1` 版本前缀 |
+| 🛣️ **自动路由注册** | 控制器自动发现，无需手动注册；支持全局前缀与路由级 API 版本化（`@api_version`，v1/v2 并存 + 弃用响应头） |
 | 🏗️ **三层架构** | Controller / Service / Model 清晰分层 |
 | 🖥️ **CLI 工具** | 类似 ThinkPHP 的 `think` 命令，快速生成代码 |
 | 🔍 **可观测性** | request_id 贯穿日志与错误响应、慢请求告警、`/health` + `/health/ready` |

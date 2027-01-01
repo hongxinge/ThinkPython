@@ -54,7 +54,7 @@ class BaseService:
     """
     
     # 关联的 ORM 模型类，子类必须设置此属性
-    model_class: DeclarativeBase = None
+    model_class: type[DeclarativeBase] | None = None
     
     def __init__(self, db: AsyncSession):
         """初始化服务类，接收数据库会话
@@ -68,6 +68,12 @@ class BaseService:
         if db is None:
             raise AppException("数据库连接未初始化", code=500)
         self.db = db
+    
+    def _require_model(self) -> type[DeclarativeBase]:
+        """返回关联的模型类；未设置时抛出明确错误，避免对 None 执行查询"""
+        if self.model_class is None:
+            raise AppException("Service 未设置 model_class，无法执行数据库操作", code=500)
+        return self.model_class
     
     async def get_by_id(self, id: int) -> DeclarativeBase | None:
         """根据主键 ID 获取单条记录
@@ -83,7 +89,8 @@ class BaseService:
             if user:
                 print(user.username)
         """
-        return await self.db.get(self.model_class, id)
+        model = self._require_model()
+        return await self.db.get(model, id)
     
     async def get_all(self, page: int = 1, page_size: int = 10) -> tuple[list[DeclarativeBase], int]:
         """获取所有记录（分页）
@@ -109,17 +116,18 @@ class BaseService:
             page_size = 10
         
         # 使用聚合函数 COUNT(*) 查询总数，避免加载所有数据
-        count_stmt = select(func.count()).select_from(self.model_class)
+        model = self._require_model()
+        count_stmt = select(func.count()).select_from(model)
         total_result = await self.db.execute(count_stmt)
         total = total_result.scalar() or 0
         
         # 计算偏移量并分页查询数据
         offset = (page - 1) * page_size
-        stmt = select(self.model_class).offset(offset).limit(page_size)
+        stmt = select(model).offset(offset).limit(page_size)
         result = await self.db.execute(stmt)
         items = result.scalars().all()
         
-        return items, total
+        return list(items), total
     
     async def create(self, data: dict[str, Any]) -> DeclarativeBase:
         """创建新记录
@@ -135,10 +143,11 @@ class BaseService:
             print(user.id)  # 自动生成的主键 ID
         """
         # 过滤掉模型中不存在的字段，防止传入非法字段导致构造异常
-        valid_fields = set(self.model_class.__table__.columns.keys())
+        model = self._require_model()
+        valid_fields = set(model.__table__.columns.keys())
         filtered_data = {k: v for k, v in data.items() if k in valid_fields}
         # 使用字典解包创建模型实例
-        instance = self.model_class(**filtered_data)
+        instance = model(**filtered_data)
         self.db.add(instance)
         # flush() 将变更同步到数据库但不提交，用于获取自增 ID
         await self.db.flush()
@@ -161,12 +170,13 @@ class BaseService:
             if user:
                 print("更新成功")
         """
+        model = self._require_model()
         # 先查找记录是否存在
         instance = await self.get_by_id(id)
         if instance:
             # 批量赋值防护：只允许更新模型真实字段，且禁止覆盖受保护字段
             # （防止用户可控数据篡改 id/created_at 等不可变字段）
-            valid_fields = set(self.model_class.__table__.columns.keys())
+            valid_fields = set(model.__table__.columns.keys())
             protected_fields = {"id", "created_at", "updated_at"}
             for key, value in data.items():
                 if key in valid_fields and key not in protected_fields:

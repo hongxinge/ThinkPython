@@ -27,6 +27,7 @@ ThinkPython 数据库配置文件
 """
 import os
 from pathlib import Path
+from typing import Any
 
 
 # ==============================
@@ -148,7 +149,7 @@ _SYNC_DRIVER_HINTS = {
 }
 
 
-def get_sync_database_url(url: str = None) -> str:
+def get_sync_database_url(url: str | None = None) -> str:
     """把应用使用的异步数据库 URL 转换成同步驱动 URL
 
     Alembic 迁移在同步上下文中运行，直接使用 ``mysql+aiomysql`` 这类异步 URL
@@ -207,7 +208,7 @@ def get_sync_database_url(url: str = None) -> str:
         ) from exc
 
 
-def get_database_url(config: dict = None) -> str:
+def get_database_url(config: dict[str, Any] | None = None) -> str:
     """根据当前数据库配置生成 SQLAlchemy 连接 URL
     
     如果设置了 DATABASE_URL 环境变量，则直接返回该 URL（最高优先级）。
@@ -246,7 +247,7 @@ def get_database_url(config: dict = None) -> str:
     if DATABASE_URL:
         return DATABASE_URL
     
-    cfg = config or DATABASE_CONFIG
+    cfg: dict[str, Any] = config or DATABASE_CONFIG
     db_type = cfg["type"]
     
     if db_type == "sqlite":

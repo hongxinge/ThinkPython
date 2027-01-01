@@ -180,9 +180,11 @@ def create_app() -> FastAPI:
     
     # ===== 注册异常处理器 =====
     # 处理自定义应用异常（AppException 及其子类）
-    app.add_exception_handler(AppException, app_exception_handler)
+    # Starlette 的类型签名要求处理函数接收 Exception（参数反变），
+    # 运行时只会传入注册的异常类型，这里按事实豁免
+    app.add_exception_handler(AppException, app_exception_handler)  # type: ignore[arg-type]
     # 处理 Pydantic 参数验证异常
-    app.add_exception_handler(RequestValidationError, validation_exception_handler)
+    app.add_exception_handler(RequestValidationError, validation_exception_handler)  # type: ignore[arg-type]
     # 处理所有未被捕获的未知异常
     app.add_exception_handler(Exception, global_exception_handler)
     

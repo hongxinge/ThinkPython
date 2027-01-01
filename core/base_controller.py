@@ -60,7 +60,8 @@ class BaseController:
     """
     
     # FastAPI 路由实例，用于注册 HTTP 路由
-    router: APIRouter = None
+    # 类级默认 None 是控制器发现机制（router/__init__.py 的 hasattr 过滤）的依赖，不能删
+    router: APIRouter = None  # type: ignore[assignment]
     
     def __init__(self):
         """初始化控制器，创建 APIRouter 实例"""

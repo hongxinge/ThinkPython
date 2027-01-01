@@ -25,7 +25,8 @@ ThinkPython 数据库表结构读取器
     await inspector.close()
 """
 from sqlalchemy import inspect, text
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.engine import Inspector
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from config.database import dialect_of
 
@@ -182,9 +183,9 @@ class DatabaseInspector:
         Args:
             db_url: 数据库连接 URL，为 None 时自动从配置读取
         """
-        self.db_url = db_url
-        self.engine = None
-        self._inspector = None
+        self.db_url: str | None = db_url
+        self.engine: AsyncEngine | None = None
+        self._inspector: Inspector | None = None
     
     async def connect(self) -> None:
         """连接数据库并初始化检测器"""
@@ -207,7 +208,8 @@ class DatabaseInspector:
         Returns:
             List[str]: 数据库中的所有表名列表
         """
-        return list(self._inspector.get_table_names())
+        _, inspector = self._require_connected()
+        return list(inspector.get_table_names())
     
     async def get_table_info(self, table_name: str) -> TableInfo:
         """获取指定表的完整信息
@@ -219,13 +221,14 @@ class DatabaseInspector:
             TableInfo: 表的结构信息，包含字段列表、主键等
         """
         table = TableInfo(table_name)
+        _, inspector = self._require_connected()
         
         # 获取主键
-        pk_constraints = self._inspector.get_pk_constraint(table_name)
+        pk_constraints = inspector.get_pk_constraint(table_name)
         table.primary_keys = pk_constraints.get("constrained_columns", [])
         
         # 获取字段信息
-        columns = self._inspector.get_columns(table_name)
+        columns = inspector.get_columns(table_name)
         
         for col in columns:
             col_name = col["name"]
@@ -280,6 +283,12 @@ class DatabaseInspector:
         
         return table
     
+    def _require_connected(self) -> tuple[AsyncEngine, Inspector]:
+        """返回已连接的引擎与检查器；未连接时抛出明确错误而非 AttributeError"""
+        if self.engine is None or self._inspector is None:
+            raise RuntimeError("数据库未连接，请先调用 connect()")
+        return self.engine, self._inspector
+    
     async def _get_table_comment(self, table_name: str) -> str | None:
         """获取表注释（仅 MySQL 支持）
 
@@ -293,8 +302,9 @@ class DatabaseInspector:
         Returns:
             Optional[str]: 表注释，不支持则返回 None
         """
-        if dialect_of(self.db_url) == "mysql":
-            async with self.engine.connect() as conn:
+        if self.db_url and dialect_of(self.db_url) == "mysql":
+            engine, _ = self._require_connected()
+            async with engine.connect() as conn:
                 # 使用绑定参数查询，避免 SQL 拼接
                 result = await conn.execute(text(
                     "SELECT TABLE_COMMENT FROM information_schema.TABLES "
@@ -315,8 +325,9 @@ class DatabaseInspector:
             Dict[str, str]: {字段名: 注释} 字典
         """
         comments = {}
-        if dialect_of(self.db_url) == "mysql":
-            async with self.engine.connect() as conn:
+        if self.db_url and dialect_of(self.db_url) == "mysql":
+            engine, _ = self._require_connected()
+            async with engine.connect() as conn:
                 # 使用绑定参数查询，避免 SQL 拼接
                 result = await conn.execute(text(
                     "SELECT COLUMN_NAME, COLUMN_COMMENT FROM information_schema.COLUMNS "

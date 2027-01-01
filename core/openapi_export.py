@@ -123,7 +123,7 @@ def inspect_schema(schema: dict[str, Any] | None = None) -> dict[str, Any]:
     if schema is None:
         schema = build_schema()
 
-    issues: list[dict[str, str]] = []
+    issues: list[dict[str, Any]] = []
     operations = list(_iter_operations(schema))
 
     loose_responses: list[str] = []

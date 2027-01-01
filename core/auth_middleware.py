@@ -29,7 +29,8 @@ ThinkPython 认证中间件
 """
 from fastapi import Request, status
 from fastapi.responses import JSONResponse
-from collections.abc import Callable
+from collections.abc import Callable, MutableMapping
+from typing import Any
 from functools import wraps
 
 from helpers.auth import (
@@ -67,8 +68,8 @@ def skip_auth(func: Callable) -> Callable:
     async def wrapper(*args, **kwargs):
         return await func(*args, **kwargs)
     
-    # 标记为跳过认证
-    wrapper._skip_auth = True
+    # 标记为跳过认证（装饰器包装对象是动态属性，类型系统无法表达，豁免 ruff B010）
+    wrapper._skip_auth = True  # type: ignore[attr-defined]
     return wrapper
 
 
@@ -182,7 +183,7 @@ def _is_in_global_whitelist(path: str) -> bool:
     return False
 
 
-async def _authenticate(scope: dict) -> JSONResponse | None:
+async def _authenticate(scope: MutableMapping[str, Any]) -> JSONResponse | None:
     """执行认证与权限判定（纯 ASGI，不依赖 BaseHTTPMiddleware）
 
     这是认证逻辑的**唯一实现**，两种中间件入口都复用它：

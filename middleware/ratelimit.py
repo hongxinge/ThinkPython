@@ -264,7 +264,7 @@ class RateLimitMiddleware:
         rules: 限流规则字典
     """
     
-    def __init__(self, rules: dict[str, dict[str, Any]] = None):
+    def __init__(self, rules: dict[str, dict[str, Any]] | None = None):
         """初始化限流中间件
         
         Args:
@@ -276,7 +276,7 @@ class RateLimitMiddleware:
                 }
         """
         self.rules = rules or {}
-        self.limiter = None
+        self.limiter: MemoryRateLimiter | RedisRateLimiter | None = None
     
     def init_limiter(self):
         """初始化限流器"""
@@ -374,6 +374,8 @@ class RateLimitMiddleware:
         Returns:
             bool: 允许返回 True，拒绝返回 False
         """
+        if self.limiter is None:
+            raise RuntimeError("限流器未初始化，请先调用 init_limiter()")
         return await self.limiter.is_allowed(key, rate, capacity)
     
     def _path_matches(self, path: str, patterns: list) -> bool:
@@ -479,7 +481,7 @@ class RateLimitMiddleware:
         )
 
 
-def setup_rate_limit(app, rules: dict[str, dict[str, Any]] = None):
+def setup_rate_limit(app, rules: dict[str, dict[str, Any]] | None = None):
     """在 FastAPI 应用中注册限流中间件
     
     Args:

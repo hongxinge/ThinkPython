@@ -519,6 +519,19 @@ SQLite 的默认配置不适合并发服务：`foreign_keys` 默认 **OFF**（�
 
 ---
 
+### Wave 18：mypy 基线清零并升为阻断门禁（2027-01-01）
+
+- `core` + `config`（含全部可达模块）mypy 错误 **45 → 0**，修复方式分三类：
+  1. **类型修正**：显式 `Optional` 参数（`config/database.py`、`middleware/ratelimit.py`）、`dict[str, Any]` 注解（限流规则、URL 构造）、`model_class: type[DeclarativeBase] | None`、控制器实例 `cast(BaseController, ...)`、`_authenticate(scope: MutableMapping[str, Any])`；
+  2. **运行时守卫**：三处此前靠「不会发生」的隐式假设，现改为显式抛错——`BaseService._require_model()`（未设 model_class 抛 `AppException`，顺带补上历史缺陷 user_service.py:62 的明确报错路径）、`DatabaseInspector._require_connected()`、`RateLimitMiddleware._check()` 限流器守卫；
+  3. **事实豁免**（三处，均注明理由）：`BaseController.router` 类级 `None` 默认值（控制器发现的 `hasattr` 依赖，不能删）、Starlette `add_exception_handler` 参数反变、装饰器动态属性 `_skip_auth`。
+- CI 中 mypy 从「基线报告不阻断」升为**阻断门禁**（`mypy core config`）；
+- 新增 `tests/test_wave18.py`（7 项）覆盖三处守卫；
+- **影响面**：均为内部实现，无契约变更；`BaseService` 未设 model_class 的行为从隐式崩溃变为显式 500 错误，属于缺陷修复；
+- **回退**：CI 门禁改回 `|| true` 即可；代码回退恢复单文件即可（守卫集中在 3 个文件）。
+
+---
+
 ## 9. 变更纪律
 
 1. **破坏性变更**必须：升次版本号、写 CHANGELOG、提供兼容开关、在本文档记录回退方式。

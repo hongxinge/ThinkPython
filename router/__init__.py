@@ -28,9 +28,11 @@ ThinkPython 路由自动注册模块
 import importlib
 import inspect
 from pathlib import Path
+from typing import cast
 from fastapi import APIRouter
 from loguru import logger
 from config.app import APP_CONFIG
+from core.base_controller import BaseController
 from router.compat import iter_flat_routes as iter_flat_routes  # 兼容旧导入路径
 
 # 项目根目录（router/__init__.py 的上一级目录）
@@ -197,7 +199,8 @@ def _register_controller_routes(main_router: APIRouter, module, prefix: str = ""
         if hasattr(obj, "router") and hasattr(obj, "__module__"):
             if module.__name__ == obj.__module__:
                 # 实例化控制器（__init__ 中会调用 _setup_routes() 注册路由）
-                instance = obj()
+                # inspect.getmembers 只能给出宽泛的 type，能走到这里的都是 BaseController 子类
+                instance = cast(BaseController, obj())
                 # 将控制器的 router 挂载到主路由上
                 main_router.include_router(
                     instance.router,

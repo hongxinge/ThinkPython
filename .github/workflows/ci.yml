@@ -24,8 +24,8 @@ jobs:
           python -m pip install -e ".[dev]"
       - name: ruff check
         run: ruff check .
-      - name: mypy（渐进式类型检查，当前为基线报告，暂不阻断）
-        run: mypy core config || true
+      - name: mypy 类型检查（阻断门禁，Wave 18 起基线已清零）
+        run: mypy core config
 
   test:
     name: pytest (Python ${{ matrix.python-version }} / ${{ matrix.os }})

@@ -23,6 +23,7 @@ ThinkPython API 限流配置
     RATE_LIMIT_ENABLED=true
 """
 import os
+from typing import Any
 
 # ==============================
 # 限流开关和后端配置
@@ -54,7 +55,7 @@ RATE_LIMIT_BACKEND = os.getenv("RATE_LIMIT_BACKEND", "memory")
 #
 # 说明：按登录用户的限流（user 维度）尚未实现，当前按 IP 维度区分。
 
-RATE_LIMIT_RULES = {
+RATE_LIMIT_RULES: dict[str, dict[str, Any]] = {
     # 全局限流：1000 次/分钟（约 16.7 次/秒）
     # 适用于保护整个应用免受突发流量冲击
     "global": {

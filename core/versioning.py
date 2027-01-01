@@ -27,7 +27,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 from fastapi import APIRouter, Request, Response
 from fastapi.routing import APIRoute
@@ -160,7 +160,7 @@ class VersionedRouter(APIRouter):
             if meta.deprecated:
                 route_kwargs["deprecated"] = True
             super().add_api_route(_versioned_path(version, path), endpoint, **route_kwargs)
-            route = self.routes[-1]
+            route = cast(Any, self.routes[-1])  # 动态挂载版本元数据
             route.api_version = version
             route.api_version_headers = _headers_for(version, meta)
 

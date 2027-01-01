@@ -41,9 +41,9 @@ try:
     import redis.asyncio as aioredis
 except ImportError:
     try:
-        import aioredis
+        import aioredis  # type: ignore[no-redef]  # 旧版独立包名，仅作回退
     except ImportError:
-        aioredis = None
+        aioredis = None  # type: ignore[assignment]
 from typing import Any
 from config.cache import CACHE_CONFIG
 
@@ -127,7 +127,7 @@ class MemoryCache:
             max_size: 缓存最大条目数，超出时删除最旧的条目
             ttl: 默认过期时间（秒），0 表示永不过期
         """
-        self._cache = {}  # 底层存储字典，格式: {key: {"value": ..., "expire_at": ..., "created_at": ...}}
+        self._cache: dict[str, dict[str, Any]] = {}  # 底层存储字典，格式: {key: {"value": ..., "expire_at": ..., "created_at": ...}}
         self._max_size = max_size
         self._ttl = ttl
     

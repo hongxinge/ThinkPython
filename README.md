@@ -111,7 +111,7 @@ ThinkPython 是**为客户端 App / 小程序 / 前端提供 JSON API** 的后�
 | 🛣️ **自动路由注册** | 控制器自动发现，无需手动注册；支持全局前缀与路由级 API 版本化（`@api_version`，v1/v2 并存 + 弃用响应头） |
 | 🏗️ **三层架构** | Controller / Service / Model 清晰分层 |
 | 🖥️ **CLI 工具** | 类似 ThinkPHP 的 `think` 命令，快速生成代码 |
-| 🔍 **可观测性** | request_id 贯穿日志与错误响应、慢请求告警、`/health` + `/health/ready` |
+| 🔍 **可观测性** | request_id 贯穿日志与错误响应、慢请求告警、`/health` + `/health/ready`；可选 Prometheus 指标（`/metrics`，按路由模板聚合） |
 | 📦 **Excel 工具** | 内置 Excel 导入导出，支持样式、自动列宽 |
 | 📁 **文件工具** | 内置文件上传下载，支持格式验证、MIME 校验、路径越界防护 |
 

@@ -42,6 +42,7 @@ SKIP_AUTH_PATHS = [
     "/redoc",             # ReDoc API 文档
     "/openapi.json",      # OpenAPI Schema
     "/favicon.ico",       # 网站图标
+    "/metrics",           # Prometheus 指标（仅 METRICS_ENABLED=true 时存在，需网关限制内网访问）
 ]
 
 # 是否启用全局认证中间件

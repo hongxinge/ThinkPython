@@ -125,6 +125,25 @@ class UserController(BaseController):
 - 关闭（默认）时 `@api_version` 装饰器不生效，路由保持原路径，1.x 行为不变。
 - 装饰器必须紧贴函数、写在 `@self.router.xxx` 内层（先由 `@api_version` 打标记，再注册路由）。
 
+### 可观测性指标（Prometheus，默认关闭）
+
+```env
+METRICS_ENABLED=true
+```
+
+开启后：
+
+- 暴露 `GET /metrics`（Prometheus 文本格式 0.0.4，`include_in_schema=False`，已加入免认证白名单）；
+- 指标（均以 SERVER 端路由模板为标签，避免高基数）：
+  - `thinkpython_http_requests_total{method,route,status}` 请求总数
+  - `thinkpython_http_request_duration_seconds` 延迟直方图（5ms–10s 桶）
+  - `thinkpython_http_requests_in_flight` 当前在途请求（gauge）
+  - `thinkpython_rate_limit_hits_total` 限流拒绝次数
+  - `thinkpython_db_slow_queries_total` 慢 SQL 次数（阈值见 `DB_SLOW_QUERY_MS`）
+- 未匹配路由的请求统一记为 `route="unmatched"`；
+- 关闭时零开销、不注册中间件与端点；
+- **生产环境必须由 Nginx / 网关限制 `/metrics` 仅内网可访问**（多 worker 时各 worker 独立计数，由 Prometheus 分别抓取或网关聚合）。
+
 ### 单模块模式
 
 ```env

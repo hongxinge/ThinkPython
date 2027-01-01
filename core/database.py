@@ -103,6 +103,9 @@ def install_slow_query_logging(engine, threshold_ms: int | None = None, sink=Non
     if threshold <= 0:
         return
     emit = sink or logger.warning
+    from config.app import APP_CONFIG
+
+    metrics_on = bool(APP_CONFIG.get("metrics_enabled"))
     key = "_tp_sql_start"
     # 异步引擎有 sync_engine；同步引擎（测试/脚本）直接用自身
     target = getattr(engine, "sync_engine", engine)
@@ -124,6 +127,10 @@ def install_slow_query_logging(engine, threshold_ms: int | None = None, sink=Non
             f"slow_sql | {elapsed_ms:.1f}ms | "
             f"request_id={get_request_id() or '-'} | {sql}"
         )
+        if metrics_on:
+            from core.metrics import get_metrics
+
+            get_metrics().inc_slow_query()
 
 
 async def init_database():

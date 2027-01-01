@@ -495,6 +495,20 @@ SQLite 的默认配置不适合并发服务：`foreign_keys` 默认 **OFF**（�
 
 ---
 
+### Wave 16：可观测性指标（2027-01-01）
+
+**决策**：新增零第三方依赖的进程内 Prometheus 指标（可选开启，默认关闭），对标 Spring Boot 4 的 Micrometer/OTel 方向，优先满足客户端 API 的监控需求。
+
+- **新增 `core/metrics.py`**：
+  - `MetricsRegistry`（线程安全）：`http_requests_total{method,route,status}`、`http_request_duration_seconds` 直方图（5ms–10s）、`http_requests_in_flight`、`rate_limit_hits_total`、`db_slow_queries_total`，输出 Prometheus 文本格式 0.0.4；
+  - `MetricsMiddleware`（纯 ASGI，最外层）：统计所有请求（含被限流/认证拦截的）；标签用「完整路由模板」（经 `iter_flat_routes` 解析嵌套前缀），未匹配统一 `unmatched`，杜绝高基数；
+  - **不引入 prometheus_client / OpenTelemetry 依赖**：维持框架「轻依赖、开箱即用」，OTel 留待后续可选 extra。
+- **接线**：`METRICS_ENABLED`（默认 false）开启后 `create_app()` 挂中间件并注册 `GET /metrics`（`include_in_schema=False`）；`/metrics` 加入全局免认证白名单，文档明确要求网关限制内网访问；限流拒绝与慢 SQL 日志处各打一个计数点；`.env.example` 同步。
+- **验证**：`tests/test_wave16.py` 4 项（默认 404、中间件标签低基数与格式、完整应用端点、计数器）。
+- **回退**：关闭 `METRICS_ENABLED` 即完全回到原状（无端点、无中间件）。
+
+---
+
 ## 9. 变更纪律
 
 1. **破坏性变更**必须：升次版本号、写 CHANGELOG、提供兼容开关、在本文档记录回退方式。

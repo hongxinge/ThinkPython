@@ -90,6 +90,10 @@ APP_CONFIG: dict[str, Any] = {
     "api_versioning": os.getenv("API_VERSIONING_ENABLED", "false").lower() == "true",
     # 默认版本号：开启版本化后，未标注 @api_version 的路由归属的版本
     "api_default_version": os.getenv("API_DEFAULT_VERSION", "1").strip() or "1",
+
+    # 可观测性指标（Prometheus 文本格式，暴露 GET /metrics；默认关闭）
+    # 指标按路由模板聚合（避免高基数），含请求量/延迟直方图/在途请求/限流命中/慢 SQL
+    "metrics_enabled": os.getenv("METRICS_ENABLED", "false").lower() == "true",
     
     # 应用时区，用于时间格式化和日志时间戳
     "timezone": os.getenv("TIMEZONE", "Asia/Shanghai"),

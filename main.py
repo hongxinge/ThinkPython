@@ -171,6 +171,12 @@ def create_app() -> FastAPI:
             minimum_size=APP_CONFIG["gzip"]["minimum_size"],
             compresslevel=APP_CONFIG["gzip"]["compresslevel"],
         )
+
+    # 可观测性指标：注册在最外层，覆盖所有请求（含被限流/认证拦截的请求）
+    if APP_CONFIG.get("metrics_enabled"):
+        from core.metrics import MetricsMiddleware
+
+        app.add_middleware(MetricsMiddleware)
     
     # ===== 注册异常处理器 =====
     # 处理自定义应用异常（AppException 及其子类）
@@ -254,6 +260,21 @@ def create_app() -> FastAPI:
                 "data": checks,
             },
         )
+
+    # ===== 可观测性：Prometheus 指标端点（仅 METRICS_ENABLED=true） =====
+    if APP_CONFIG.get("metrics_enabled"):
+
+        @app.get("/metrics", summary="Prometheus 指标", include_in_schema=False)
+        async def metrics_endpoint():
+            """输出 Prometheus 文本格式指标（需在网关层限制仅内网可访问）"""
+            from starlette.responses import PlainTextResponse
+
+            from core.metrics import render_metrics
+
+            return PlainTextResponse(
+                render_metrics(),
+                media_type="text/plain; version=0.0.4; charset=utf-8",
+            )
 
     return app
 

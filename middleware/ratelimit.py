@@ -454,6 +454,13 @@ class RateLimitMiddleware:
         Returns:
             JSONResponse: 429 响应
         """
+        from config.app import APP_CONFIG
+
+        if APP_CONFIG.get("metrics_enabled"):
+            from core.metrics import get_metrics
+
+            get_metrics().inc_rate_limited()
+
         rule = rule or {}
         period = int(rule.get("period", 60) or 60)
         limit = rule.get("requests")

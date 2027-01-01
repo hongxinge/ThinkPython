@@ -38,6 +38,17 @@ BASE_DIR = Path(__file__).resolve().parent
 # 加载 .env 环境变量文件
 load_dotenv(BASE_DIR / ".env")
 
+# CLI 输出强制 UTF-8：Windows 下管道/重定向的默认编码是本地代码页
+# （cp1252/cp936），输出 emoji（如 📋）会直接 UnicodeEncodeError 退出非零，
+# 且 `think.py openapi --stdout > x.json` 会产出错误编码的文件。
+# reconfigure 对任意 stdout/stderr（含管道、重定向）都安全。
+for _stream in (sys.stdout, sys.stderr):
+    if _stream is not None and hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):  # 已关闭/非法的流
+            pass
+
 
 class Command:
     """CLI 命令基类

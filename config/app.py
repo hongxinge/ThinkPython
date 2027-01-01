@@ -48,7 +48,7 @@ APP_CONFIG: dict[str, Any] = {
     "name": os.getenv("APP_NAME", "ThinkPython"),
     
     # 应用版本号，遵循语义化版本规范
-    "version": os.getenv("APP_VERSION", "1.0.0"),
+    "version": os.getenv("APP_VERSION", "2.0.0"),
     
     # 调试模式开关
     # 开启后会显示详细的错误堆栈、启用 API 文档（/docs 和 /redoc）、开启热重载等

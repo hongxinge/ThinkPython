@@ -16,7 +16,7 @@
 | 变量 | 说明 | 默认值 |
 |------|------|--------|
 | `APP_NAME` | 应用名称 | `ThinkPython` |
-| `APP_VERSION` | 应用版本 | `1.0.0` |
+| `APP_VERSION` | 应用版本 | `2.0.0` |
 | `APP_DEBUG` | 调试模式 | `True` |
 | `TIMEZONE` | 时区（日志时间戳） | `Asia/Shanghai` |
 | `LANGUAGE` | 语言 | `zh-CN` |

@@ -509,6 +509,16 @@ SQLite 的默认配置不适合并发服务：`foreign_keys` 默认 **OFF**（�
 
 ---
 
+### Wave 17：2.0.0 发布收尾（2027-01-01）
+
+- 版本号升至 **2.0.0**（`pyproject.toml`、`config/app.py` 默认 `APP_VERSION`、`.env.example`、`deploy/.env.example`、`docs/config.md`），`uv.lock` 同步；
+- 新增 `CHANGELOG.md`（2.0.0 变更清单）与 `docs/migration-2.0.md`（升级清单、兼容性说明、可选能力、回退、已知限制）；
+- **兼容性结论**：默认开关全部为关闭（`API_VERSIONING_ENABLED=false`、`METRICS_ENABLED=false`），1.x 业务代码在 Python 3.12+ 环境、更新依赖后无需改动即可运行；真正的破坏性变更仅限：Python 下限 3.12、依赖下限/上界、`pytest.ini` 迁入 pyproject、`requirements*.txt` 降为导出；
+- **已知限制**（写入迁移指南第 6 节）：mypy 基线 43 errors 未阻断；版本化仅路径段方式；指标为进程内、无 trace/OTel；SQL Server 未实机验证；
+- **2027 Q1 候选**：mypy 逐步清零、OTel 可选 extra、Header/媒体类型版本协商（按需）、PostgreSQL 实机集成验证。
+
+---
+
 ## 9. 变更纪律
 
 1. **破坏性变更**必须：升次版本号、写 CHANGELOG、提供兼容开关、在本文档记录回退方式。
